@@ -1,0 +1,364 @@
+﻿==========================================================================================================
+  FM ADVISOR - USER GUIDE
+  Transfer, training, tactic, opponent and staff advice read straight from your Football Manager 27 save
+==========================================================================================================
+
+CONTENTS
+   1. What FM Advisor does
+   2. What you need
+   3. Installing, updating and uninstalling
+   4. The first start
+   5. Everyday use
+   6. The report, page by page
+   7. How to read the numbers and stars
+   8. Telling the advisor about your tactics   (tactic.txt)
+   9. Scouting your next opponents             (fixtures.txt)
+  10. Club colours
+  11. Switching to another save
+  12. Options
+  13. Where your files are
+  14. Problems and questions
+
+
+----------------------------------------------------------------------------------------------------------
+ 1. WHAT FM ADVISOR DOES
+----------------------------------------------------------------------------------------------------------
+FM Advisor reads your Football Manager save file and turns it into a report in your web browser:
+
+  - your best XI for your own tactic, and how well every player fits his role
+  - weak links: the starters, staff roles and training areas that hold the club back most
+  - realistic transfer targets for your weakest positions (players who would talk to you and fit your budget)
+  - young players for the future, and undervalued bargains
+  - a scouting report and game plan for your next opponents
+  - team training priorities and an individual training focus for every player
+  - what to do with your reserve and youth players (loan out, give minutes, keep developing)
+  - the backroom staff roles to strengthen, and coaches you could sign
+
+It keeps running while you play: every time the game saves (manual save or autosave) the report is
+rebuilt by itself.
+
+It only READS your saves. It never changes them, and it does not touch the game while it runs.
+
+It respects the game's scouting: exact numbers are only shown for players your club knows (your own
+squad and players you have scouted). Everyone else is shown with stars and words, as in the game.
+
+
+----------------------------------------------------------------------------------------------------------
+ 2. WHAT YOU NEED
+----------------------------------------------------------------------------------------------------------
+  - Windows 10 (version 1803 / 2018 or newer) or Windows 11. Nothing else to install.
+  - Football Manager 27 saves. Older games (FM26, FM24...) use a different save format and can't be read.
+  - A web browser (Edge, Chrome, Firefox...) to view the report.
+
+
+----------------------------------------------------------------------------------------------------------
+ 3. INSTALLING, UPDATING AND UNINSTALLING
+----------------------------------------------------------------------------------------------------------
+INSTALL
+  1. Unzip "FM-Advisor-Setup-....zip" (right-click > Extract All).
+  2. Double-click "Install FM Advisor.cmd" in the unzipped folder.
+     If Windows shows "Windows protected your PC", click "More info" > "Run anyway" (the installer is a
+     plain script, not a signed program).
+  3. Press Enter to install into Documents\FM Advisor (or type another folder).
+  4. Answer Y to start it straight away.
+
+  You get an "FM Advisor" icon on the desktop and an "FM Advisor" folder in the Start menu with:
+     FM Advisor                         start the advisor
+     FM Advisor - choose another save   pick another save or save folder
+     FM Advisor - user guide            this file
+     FM Advisor - open folder           where your settings, tactics and fixtures are kept
+     Uninstall FM Advisor
+
+UPDATE
+  Run "Install FM Advisor.cmd" from a newer package and install into the same folder. Your settings,
+  tactics, fixtures and club colours are kept. The first start after an update reads the save again
+  (a few minutes).
+
+UNINSTALL
+  Start menu > FM Advisor > Uninstall FM Advisor. It removes the shortcuts and the program, and asks
+  whether to delete your own data (settings, tactics, fixtures) too. Your game saves are never touched.
+
+WITHOUT INSTALLING
+  You can also just copy the FM Advisor folder anywhere and double-click "Start FM Advisor.bat".
+
+
+----------------------------------------------------------------------------------------------------------
+ 4. THE FIRST START
+----------------------------------------------------------------------------------------------------------
+A black window opens and asks two questions:
+
+  1. WHERE ARE YOUR SAVES?
+     It lists the folders where it found Football Manager saves - normally
+     Documents\Sports Interactive\Football Manager 27\games (also inside OneDrive). Type the number and
+     press Enter. Older games are marked "probably not readable".
+     Not listed? Press B to browse for the folder, or paste the folder path.
+
+  2. WHICH SAVE?
+     It lists your saves, newest first, with the date they were last saved. The game's numbered copies
+     ("My save (v02)") count as one save. Type the number and press Enter.
+
+  If your save has the game's usual name ("Manager - Club"), it finds your club by itself. Otherwise it
+  asks once: type (part of) your club's name and pick it from the list.
+
+  Then it reads the save. The FIRST read of a save takes about 3-4 minutes; the window shows progress.
+  When it is done, the report opens in your browser.
+
+  Your answers are remembered. Next time it starts on the same save straight away.
+
+
+----------------------------------------------------------------------------------------------------------
+ 5. EVERYDAY USE
+----------------------------------------------------------------------------------------------------------
+  1. Start FM Advisor (desktop icon) before or while you play.
+     For 5 seconds it shows "Press C to choose another save" - just wait to keep the same save.
+  2. Leave the black window open (you can minimise it). It watches your save.
+  3. Play. Whenever the game saves, the window says "new save detected - updating the report", and
+     2-3 minutes later the report is new. The browser page reloads by itself every 10 seconds and stays
+     on the page you were reading.
+  4. Close the black window when you are done.
+
+  Tip: save the game (Ctrl+S) when you want fresh advice, e.g. after the transfer window opens or before
+  a big match. Autosaves work too.
+
+  Closed the browser? Open report.html in the FM Advisor folder, or just restart the advisor.
+
+
+----------------------------------------------------------------------------------------------------------
+ 6. THE REPORT, PAGE BY PAGE
+----------------------------------------------------------------------------------------------------------
+The menu at the top switches between pages. At the bottom of each page are previous / next buttons.
+
+OVERVIEW
+  One tile per page with the headline: your XI's average fit, your tactic, the weak links, the weakest
+  position, your budget and best targets, the next opponent, training priorities and staff priority.
+  Click a tile to open that page.
+
+PRIORITIES - WEAK LINKS
+  Starters, staff roles and training areas that are clearly below the rest of your club, worst first,
+  with a quick fix for each. Fix these before strengthening areas that are already good.
+
+YOUR TACTIC
+  Every position in your tactic, with the roles with and without the ball, the player in it, how well
+  he fits (1-20), a better option in your squad if there is one, and what to train. At the bottom your
+  saved tactics are compared: which one suits your squad best.
+
+BEST XI
+  The strongest XI for your tactic: rating, ability stars, how familiar the position is to him
+  (Natural / Accomplished / Competent...), the attributes that matter most in that position, and the
+  best backup on the bench.
+
+SQUAD STRENGTH BY POSITION
+  Each position compared with the team average, and depth (how many players can cover it / how many
+  you need).
+
+TRANSFER SUGGESTIONS
+  For your weakest positions: players who would improve your XI and are realistic - they would talk to
+  you, fit your wage structure and your budget. Per player: role fit, how big an upgrade he is, key
+  attributes (scouted players only), ability and potential stars, interest (Likely / Doubtful), market
+  value, estimated asking price (hover it for the reasoning), wage and contract.
+  Players marked "scouted" are fully known; for the others send a scout before you bid.
+
+SIGNINGS FOR THE FUTURE
+  Young players (21 or younger) whose potential reaches your first-team level.
+
+UNDERVALUED PLAYERS
+  Players whose value or reputation is well below what their ability is worth - cheaper and easier to
+  persuade than they should be.
+
+OPPONENT SCOUTING
+  For each upcoming opponent (see chapter 9): their likely formation, their XI against yours in stars,
+  a game plan (mentality, line, pressing, where to attack), line-up tweaks, their key players, and who
+  has the edge in each area (pace, in the air, midfield, work rate, flanks). "Their likely XI" folds out.
+
+TRAINING
+  Team focus: each training area compared with similar players, and which areas to add extra sessions
+  for. Below it, a card for every player, grouped by goalkeepers / defenders / midfielders / attackers:
+    - his rating for his position (big number and bar), ability and potential stars
+    - his role in your tactic, and "room to grow" when his potential is clearly higher than his ability
+    - BEST AT: his strongest attributes for the position
+    - TRAIN: the attribute holding him back most - set this as his individual training focus in the game
+      (Player > Training > Individual Focus); "also behind" lists the next weak spots
+    - notes on training intensity (young players, veterans, low natural fitness)
+
+TACTICAL EFFECTIVENESS
+  Training and set-ups that make your tactic and team instructions work better on the pitch.
+
+DEVELOPMENT SQUADS
+  Your reserve and youth players: who to loan out, who is ready for first-team minutes, who to keep
+  developing, and what each should work on.
+
+TACTICAL FAMILIARITY
+  How quickly the team will learn your tactic: starters playing out of position, and the coaches that
+  speed it up.
+
+BACKROOM STAFF
+  Each staff role rated from your coaches' attributes, the weakest roles first, and better coaches you
+  could sign.
+
+DATA READ
+  What the advisor read from the save (players, staff, clubs, tactics...) and what it could not.
+
+
+----------------------------------------------------------------------------------------------------------
+ 7. HOW TO READ THE NUMBERS AND STARS
+----------------------------------------------------------------------------------------------------------
+  RATINGS 1-20     How well a player fits a position or role in YOUR tactic, from the attributes that role
+                   needs with the ball (60%) and without it (40%), plus what your team instructions ask.
+                   Green 15+ = strong, yellow 12-15 = decent, red below 12 = weak. The bar shows it too.
+
+  STARS            Ability and potential, like the game's coach reports, relative to YOUR club:
+                   3 stars = a typical first-team player at your club, 5 stars = far above.
+                   For other clubs' players the role fit is also shown in stars when they are not scouted.
+
+  "scouted"        Your club knows this player fully (you scouted him, or he is in a league you know well).
+                   You see his exact role fit, upgrade and attributes. Unscouted players show stars and
+                   words ("upgrade", "scout to see"), so the report never tells you more than the game.
+
+  INTEREST         Likely / Doubtful / Unlikely: would he talk to a club of your reputation?
+  ASKING PRICE     An estimate: more for key players and long contracts, less near the end of a contract.
+  POSITION         Natural, Accomplished, Competent, Unconvincing, Awkward - as on the game's position screen.
+  WEAK LINK        Clearly below the rest of the club (well outside the normal spread).
+
+
+----------------------------------------------------------------------------------------------------------
+ 8. TELLING THE ADVISOR ABOUT YOUR TACTICS  (tactic.txt)
+----------------------------------------------------------------------------------------------------------
+The advisor reads from the save which tactics you have, their order and mentality. The save does not
+store the exact roles and team instructions in a readable way, so for exact advice you describe your
+tactic once in a small text file:
+
+  FM Advisor\saves\<your save name>\tactic.txt          (Start menu > FM Advisor - open folder)
+
+That file is created the first time a save is read. Open it with Notepad. "tactic-example.txt" in the
+FM Advisor folder shows a complete example. The format:
+
+  name: 4-3-3 Possession              <- exactly as the tactic is called in the game
+  mentality: Positive
+  GK;  BGK; SK                        <- position; role with ball; role without ball; player (optional)
+  DR;  IWB; FB;  Hansen
+  AMR>MR; W; WMF                      <- AMR with the ball, MR without
+  ...                                 (11 lines)
+
+  in possession:
+  Tempo: Lower                        <- team instructions, as written in the game
+  out of possession:
+  Line of Engagement: High Press
+
+  - Players are optional: name them to fix who plays where; leave them out and the advisor picks the
+    best fit from your squad. The surname is enough; accents don't matter.
+  - Add one "name:" section per tactic. Save the file - the report updates at the next game save
+    (or restart the advisor).
+  - Without a section the tactic is still used, with approximate roles.
+  - The report plans for your FIRST tactic. Choose another with the option -UseTactic 2 (or part of its
+    name), see chapter 12.
+
+
+----------------------------------------------------------------------------------------------------------
+ 9. SCOUTING YOUR NEXT OPPONENTS  (fixtures.txt)
+----------------------------------------------------------------------------------------------------------
+The save's fixture list can't be read, so list your next matches in
+
+  FM Advisor\saves\<your save name>\fixtures.txt
+
+one match per line:   date; opponent; H/A; competition
+  18 Feb 2034; Honka; A; Friendly
+  26 Feb 2034; Arendal; A; Norwegian Cup Fourth Round
+
+The advisor scouts the first three lines. Delete a line once the match is played. The opponent can be
+written without accents (Bodo/Glimt); if a name isn't found the report says so.
+
+
+----------------------------------------------------------------------------------------------------------
+10. CLUB COLOURS
+----------------------------------------------------------------------------------------------------------
+Give the report your club's colours: click "Club colours" at the top right of the report and pick a
+main colour and a second colour. The page changes straight away; "Default look" goes back.
+The choice is kept in that browser.
+
+To keep them in the advisor itself (e.g. when you use another browser), start it once with the option
+   -ClubColors "#0B2A6F,#FFFFFF"        (main colour, second colour as hex codes)
+They are remembered per save. (The save itself does not hold the club colours in a readable form.)
+
+
+----------------------------------------------------------------------------------------------------------
+11. SWITCHING TO ANOTHER SAVE
+----------------------------------------------------------------------------------------------------------
+  - Press C during the first 5 seconds after starting, or
+  - Start menu > FM Advisor > "FM Advisor - choose another save" (or "Choose another save.bat").
+It asks whether to keep the save folder, then lists the saves. Each save keeps its own tactics,
+fixtures, club and colours.
+
+
+----------------------------------------------------------------------------------------------------------
+12. OPTIONS
+----------------------------------------------------------------------------------------------------------
+Options change how the advisor works. To use one every time, open "Start FM Advisor.bat" in the FM Advisor
+folder with Notepad and add it at the end of the powershell line, before %*. Example:
+   powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0FM-Advisor.ps1" -UseTactic 2 -MaxAge 27 %*
+
+  -UseTactic 2               plan for your 2nd tactic (or part of its name, e.g. -UseTactic tiki)
+  -Budget 25M                transfer budget to plan with (default: read from the save)
+  -MaxValue 15M              hide transfer targets worth more than this
+  -MaxAge 27                 hide transfer targets older than this
+  -YouthAge 19               max age for "Signings for the future" (default 21)
+  -ShowUnlikely              also list targets who probably wouldn't talk to you
+  -WageStretch 1.5           targets may earn up to 1.5 x your current top wage (default 1.3)
+  -Opponent "Molde","Brann"  scout these clubs instead of the ones in fixtures.txt
+  -ShowNumbers               show exact numbers for all players, also unscouted ones (spoils the scouting)
+  -ClubColors "#hex,#hex"    report colours for this save (chapter 10)
+  -ClubId 1126               your club's id, if the advisor can't find your club
+  -Setup                     choose the save folder and save again
+  -Once                      build the report once and stop (no watching)
+  -NoBrowser                 don't open the browser
+  -PollSeconds 10            how often to check for a new save (default 5 seconds)
+  -Exports                   old mode: read Ctrl+P web-page exports from the exports folder instead of a save
+
+
+----------------------------------------------------------------------------------------------------------
+13. WHERE YOUR FILES ARE
+----------------------------------------------------------------------------------------------------------
+In the FM Advisor folder (default Documents\FM Advisor):
+
+  report.html                 the report - open it in any browser
+  settings.json               your save folder, chosen save, club and colours per save
+  saves\<save name>\          tactic.txt and fixtures.txt for that save (yours to edit)
+  save-cache\                 data read from each save - safe to delete, it is rebuilt
+  tactic-example.txt          an example tactic description
+  README.txt                  this guide
+
+Using it on another computer: install it there too, or copy the whole folder. Settings point at the save
+folder of the first computer, so it asks again if that folder doesn't exist there.
+
+
+----------------------------------------------------------------------------------------------------------
+14. PROBLEMS AND QUESTIONS
+----------------------------------------------------------------------------------------------------------
+"No save folder found"
+  Press B and browse to the folder with your .fm files (Documents\Sports Interactive\Football Manager 27
+  \games), or paste its path.
+
+The window closes straight away / an error in red
+  Start it with "Start FM Advisor.bat" in the FM Advisor folder: the window then stays open so you can
+  read the message.
+
+"Could not find your club"
+  Start again and type your club's name when asked, or use the option -ClubId.
+
+It takes minutes after every save
+  Reading a save is heavy work (the save is about 100 MB of packed data). 2-4 minutes is normal. The old
+  report stays visible meanwhile.
+
+A player in my tactic.txt is "not found in the save's squad"
+  Check the spelling (surname is enough). Players who joined very recently are sometimes not readable;
+  the slot then shows the best fit instead.
+
+Exact numbers are missing for a player I scouted
+  The report uses the last save: save the game once more. Players with only part of their attributes
+  scouted still show as stars.
+
+The report doesn't change
+  Is the black window still open? It only watches while it runs. Check that the game saved to the save
+  the advisor follows (the window shows "Reading <save name>").
+
+Can it harm my save?
+  No. It copies the save to a temporary folder, reads the copy, and deletes the copy afterwards.
