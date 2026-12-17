@@ -25,15 +25,24 @@ CONTENTS
 ----------------------------------------------------------------------------------------------------------
 FM Advisor reads your Football Manager save file and turns it into a report in your web browser:
 
-  - your best XI for your own tactic, and how well every player fits his role
+  - your best XI for your own tactic, drawn on a pitch as in the game (with and without the ball), and
+    how well every player fits his role - asymmetric formations included
+  - tactic suggestions for your style of play, shown as changes on the pitch, and a warning when your
+    shape leaves you open to counter-attacks (players switching positions in transition)
   - weak links: the starters, staff roles and training areas that hold the club back most
-  - realistic transfer targets for your weakest positions (players who would talk to you and fit your budget)
+  - realistic transfer targets for your weakest positions: players who would talk to a club of your
+    reputation, marked as a loan or a permanent transfer, and kept within your transfer and wage budget
+  - targets that suit your tactic, or your current tactic if you'd rather keep it
   - young players for the future, and undervalued bargains
   - a scouting report and game plan for your next opponents
   - team training priorities and an individual training focus for every player
   - what to do with your reserve and youth players (loan out, give minutes, keep developing)
-  - squad depth per slot, which U19 / U21 players can become starters, and a longer-term squad plan
-    (contracts, who to keep and sell, prospects, and planning for promotion or relegation)
+  - squad depth: a depth chart on the pitch with the two backups for every position
+  - youth academy: which U19 / U21 players can become first-team starters, and how to get them there
+  - squad planning: who to keep and develop, contracts to renew, successors for older starters, who to
+    sell, prospects to buy - and, past the middle of the season, planning for promotion or relegation
+    by comparing your squad with the league you are closest to joining
+  - what the FM27 match engine rewards and punishes, and how your tactic measures up
   - the backroom staff roles to strengthen, and coaches you could sign
 
 It keeps running while you play: every time the game saves (manual save or autosave) the report is
@@ -49,6 +58,8 @@ squad and players you have scouted). Everyone else is shown with stars and words
  2. WHAT YOU NEED
 ----------------------------------------------------------------------------------------------------------
   - Windows 10 or Windows 11. Nothing else to install.
+  - Or a Mac (macOS 13 Ventura or newer) with PowerShell 7, a free program from Microsoft. The Mac
+    installer offers to install it for you (with Homebrew), or shows where to download it.
   - Football Manager 27 saves. Older games (FM26, FM24...) use a different save format and can't be read.
   - A web browser (Edge, Chrome, Firefox...) to view the report.
 
@@ -56,7 +67,7 @@ squad and players you have scouted). Everyone else is shown with stars and words
 ----------------------------------------------------------------------------------------------------------
  3. INSTALLING, UPDATING AND UNINSTALLING
 ----------------------------------------------------------------------------------------------------------
-INSTALL
+INSTALL ON WINDOWS
   The installer is one file: "FM Advisor Setup.cmd" (the whole program is packed inside it).
   1. Double-click "FM Advisor Setup.cmd".
      If Windows shows "Windows protected your PC", click "More info" > "Run anyway" (the installer is a
@@ -77,17 +88,43 @@ INSTALL
      FM Advisor - open folder           where your settings, tactics and fixtures are kept
      Uninstall FM Advisor
 
+INSTALL ON A MAC
+  The Mac installer is "FM Advisor Setup (Mac).zip". Double-click the zip to unpack it: you get
+  "FM Advisor Setup.command".
+  1. Double-click "FM Advisor Setup.command". A Terminal window opens.
+     If macOS says it can't be opened (it is a plain script, not an app from the App Store): right-click
+     it > Open > Open. On newer macOS: System Settings > Privacy & Security > "Open Anyway".
+     Or open Terminal, type  bash  and a space, drag the file into the window and press Enter.
+  2. If PowerShell 7 isn't installed yet, it offers to install it with Homebrew. Without Homebrew,
+     download the macOS .pkg (arm64 for Apple silicon M1-M4, x64 for Intel Macs) from
+     https://aka.ms/powershell-release?tag=stable, install it, and double-click the installer again.
+  3. It looks for your Football Manager folder
+     (~/Library/Application Support/Sports Interactive/Football Manager 27) and lists what it finds.
+     Press Enter for the first one, type another number, B to browse, or drag the folder into the
+     Terminal window. FM Advisor is installed inside it, in "FM Advisor".
+     (Library is hidden in Finder: in a Finder window or the folder picker press Cmd+Shift+. to see it,
+     or use Go > Go to Folder and type ~/Library.)
+  4. Answer Y to start it straight away.
+
+  On the Desktop you get "FM Advisor.command" (start the advisor) and "FM Advisor - choose another
+  save.command". The report opens in your default browser (Safari, Chrome...). Everything else works
+  as on Windows; where this guide says ".bat", use the ".command" file of the same name.
+  To uninstall: double-click "Uninstall FM Advisor.command" in the FM Advisor folder, then delete the
+  two Desktop launchers.
+
 UPDATE
-  Run a newer "FM Advisor Setup.cmd" and pick the same Football Manager folder. Your settings,
+  Run a newer installer ("FM Advisor Setup.cmd" on Windows, "FM Advisor Setup (Mac).zip" on a Mac)
+  and pick the same Football Manager folder. Your settings,
   tactics, fixtures and club colours are kept. The first start after an update reads the save again
   (a few minutes).
 
-UNINSTALL
+UNINSTALL (Windows - for a Mac see above)
   Start menu > FM Advisor > Uninstall FM Advisor. It removes the shortcuts and the program, and asks
   whether to delete your own data (settings, tactics, fixtures) too. Your game saves are never touched.
 
 WITHOUT INSTALLING
-  You can also just copy the FM Advisor folder anywhere and double-click "Start FM Advisor.bat".
+  You can also just copy the FM Advisor folder anywhere and double-click "Start FM Advisor.bat"
+  (on a Mac: "Start FM Advisor.command").
 
 
 ----------------------------------------------------------------------------------------------------------
