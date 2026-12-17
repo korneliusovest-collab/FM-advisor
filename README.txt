@@ -32,6 +32,8 @@ FM Advisor reads your Football Manager save file and turns it into a report in y
   - a scouting report and game plan for your next opponents
   - team training priorities and an individual training focus for every player
   - what to do with your reserve and youth players (loan out, give minutes, keep developing)
+  - squad depth per slot, which U19 / U21 players can become starters, and a longer-term squad plan
+    (contracts, who to keep and sell, prospects, and planning for promotion or relegation)
   - the backroom staff roles to strengthen, and coaches you could sign
 
 It keeps running while you play: every time the game saves (manual save or autosave) the report is
@@ -46,7 +48,7 @@ squad and players you have scouted). Everyone else is shown with stars and words
 ----------------------------------------------------------------------------------------------------------
  2. WHAT YOU NEED
 ----------------------------------------------------------------------------------------------------------
-  - Windows 10 (version 1803 / 2018 or newer) or Windows 11. Nothing else to install.
+  - Windows 10 or Windows 11. Nothing else to install.
   - Football Manager 27 saves. Older games (FM26, FM24...) use a different save format and can't be read.
   - A web browser (Edge, Chrome, Firefox...) to view the report.
 
@@ -55,12 +57,18 @@ squad and players you have scouted). Everyone else is shown with stars and words
  3. INSTALLING, UPDATING AND UNINSTALLING
 ----------------------------------------------------------------------------------------------------------
 INSTALL
-  1. Unzip "FM-Advisor-Setup-....zip" (right-click > Extract All).
-  2. Double-click "Install FM Advisor.cmd" in the unzipped folder.
+  The installer is one file: "FM Advisor Setup.cmd" (the whole program is packed inside it).
+  1. Double-click "FM Advisor Setup.cmd".
      If Windows shows "Windows protected your PC", click "More info" > "Run anyway" (the installer is a
      plain script, not a signed program).
-  3. Press Enter to install into Documents\FM Advisor (or type another folder).
-  4. Answer Y to start it straight away.
+  2. It looks for your Football Manager folder (Documents\Sports Interactive\Football Manager 27) and
+     lists what it finds. Press Enter for the first one, type another number, B to browse for the
+     folder, or paste the folder path. FM Advisor is installed inside it, in "FM Advisor", and your
+     save folder (games) is set up for you.
+  3. Answer Y to start it straight away.
+
+  Sending it to another computer: email services (Gmail, Outlook) block .cmd files, also inside a zip.
+  Share it with a link instead (Google Drive, OneDrive, Dropbox) or copy it with a USB stick.
 
   You get an "FM Advisor" icon on the desktop and an "FM Advisor" folder in the Start menu with:
      FM Advisor                         start the advisor
@@ -70,7 +78,7 @@ INSTALL
      Uninstall FM Advisor
 
 UPDATE
-  Run "Install FM Advisor.cmd" from a newer package and install into the same folder. Your settings,
+  Run a newer "FM Advisor Setup.cmd" and pick the same Football Manager folder. Your settings,
   tactics, fixtures and club colours are kept. The first start after an update reads the save again
   (a few minutes).
 
@@ -141,9 +149,28 @@ YOUR TACTIC
   Every position in your tactic, with the roles with and without the ball, the player in it, how well
   he fits (1-20), a better option in your squad if there is one, and what to train. At the bottom your
   saved tactics are compared: which one suits your squad best.
+  TACTIC SUGGESTIONS (same page): the advisor works out your tactic's style of play (one of FM27's ten:
+  Gegenpress, Tiki-Taka, Vertical Tiki-Taka, Wing Play, Route One, Fluid / Direct Counter-Attack,
+  Catenaccio, Park the Bus, Control Possession) and tries the shapes that suit that style with your squad:
+    - a table of shapes with their squad fit (how well your best XI fits the roles) and depth;
+    - the suggested setup: shape, roles with and without the ball, who plays where, and the style's team
+      instructions - adjusted to your players where needed (e.g. no high line with slow centre-backs,
+      whipped crosses for a striker who is strong in the air). Changed lines are highlighted with why;
+    - "If you keep your shape": the same style applied to your own formation, as role changes per player.
+    Both are drawn on pitches like the game's tactic screen - with and without the ball - with changed roles
+    outlined in gold ("was ...") and dashed arrows showing where each player runs when the ball is lost.
+    Each comes as a ready tactic.txt section to copy once you have set it up in the game.
+  The style is read from the tactic's name (e.g. "Gegenpress 4-3-3"), from a "style:" line in tactic.txt,
+  or the -PlayStyle option; otherwise the closest style to your instructions is used (the report says which).
+  TRANSITION RISK (same page): when the ball is lost, every player first runs to his own out-of-possession
+  position before anyone covers a gap. The advisor measures how far each player has to go between his two
+  positions (switching flank and back-line spots filled from far away count most; a winger dropping into
+  midfield counts nothing) and rates each tactic Low / Medium / High. Asymmetric and heavily rotating shapes
+  score high: against counter-attacking teams the report names your most standard saved tactic to use
+  instead, and the opponent scouting page warns when a fixture looks like that.
 
 BEST XI
-  The strongest XI for your tactic: rating, ability stars, how familiar the position is to him
+  Drawn on two pitches (with and without the ball), then a table with the strongest XI for your tactic: rating, ability stars, how familiar the position is to him
   (Natural / Accomplished / Competent...), the attributes that matter most in that position, and the
   best backup on the bench.
 
@@ -151,12 +178,32 @@ SQUAD STRENGTH BY POSITION
   Each position compared with the team average, and depth (how many players can cover it / how many
   you need).
 
+SQUAD DEPTH
+  A depth chart on the pitch: for every slot of your tactic the starter and the next two players by role
+  fit (only players who can play there at least competently; a red "nobody" = no cover). Below it, per
+  position, the best five with age, stars and role fit, flagged when they are 31+, 21 or younger, or their
+  contract ends this season.
+
 TRANSFER SUGGESTIONS
   For your weakest positions: players who would improve your XI and are realistic - they would talk to
   you, fit your wage structure and your budget. Per player: role fit, how big an upgrade he is, key
   attributes (scouted players only), ability and potential stars, interest (Likely / Doubtful), market
   value, estimated asking price (hover it for the reasoning), wage and contract.
   Players marked "scouted" are fully known; for the others send a scout before you bid.
+  DEAL shows how he could come:
+    Free agent      no club - only the wage matters.
+    Free in summer  his contract ends this season. Under 24 and moving within the country: his club
+                    can claim compensation, so not always completely free.
+    Transfer        a fee within your transfer budget (read from the save; a budget of 0 means no fees).
+    Loan            a young player (23 or under) outside the first XI at a bigger club. His club
+                    usually pays part of the wage; the share shown is an estimate - negotiate it.
+  Realism is judged against your club's reputation AND your best players' reputation: a player far
+  above your best players won't come, a regular at a much bigger club won't drop down, and a top
+  prospect at a bigger club will have better offers. Clubs with a modest reputation (under 5000) only
+  get players from clubs in their own country. New wages must fit what is left of your wage budget.
+  WHICH TACTIC: targets are picked for the roles of a tactic. With tactic suggestions you choose at the
+  top of the page between "Suggested tactic", "Your shape, suggested roles & instructions" and "Your
+  current tactic" - if you don't want to change your tactic, pick the last one. The choice is remembered.
 
 SIGNINGS FOR THE FUTURE
   Young players (21 or younger) whose potential reaches your first-team level.
@@ -169,6 +216,12 @@ OPPONENT SCOUTING
   For each upcoming opponent (see chapter 9): their likely formation, their XI against yours in stars,
   a game plan (mentality, line, pressing, where to attack), line-up tweaks, their key players, and who
   has the edge in each area (pace, in the air, midfield, work rate, flanks). "Their likely XI" folds out.
+
+MATCH ENGINE
+  What the FM27 match engine rewards and punishes, from Sports Interactive's notes and community engine
+  tests (speed, jumping reach and stamina matter most; sharpness and familiarity beat fine-tuning;
+  back-three, direct tactics test best), with your best outfield 10 compared with clubs of your level
+  on the attributes that count. The numbers are rough and can change with patches.
 
 TRAINING
   Team focus: each training area compared with similar players, and which areas to add extra sessions
@@ -186,6 +239,28 @@ TACTICAL EFFECTIVENESS
 DEVELOPMENT SQUADS
   Your reserve and youth players: who to loan out, who is ready for first-team minutes, who to keep
   developing, and what each should work on.
+
+YOUTH ACADEMY
+  Every player aged 21 or younger (first team included), split into U21 and U19, measured against the
+  weakest starter in his best position: Ready now, Future starter (with a rough number of seasons),
+  Squad player or Unlikely to start - with the pathway (minutes, loan, U19 football), his training focus
+  and, when the starter is 30+, a note that he is the natural successor.
+
+SQUAD PLANNING
+  - Keep and develop: starters up to 29 and youngsters with first-team potential.
+  - Renew contracts: key players whose contract ends this season or next.
+  - Succession: starters aged 31+ and the youngster who could take over (or none - buy one).
+  - Sell, loan out or let go: older squad players and those without a first-team future, by wage.
+  - Prospects to buy: per position with nobody coming through from your academy (or an ageing starter,
+    thin depth or a weak link), realistic young players.
+  - Forward planning: once more than half of the league season is played, your squad is compared with
+    the league you are closest to joining - the one above if you are in the top half, otherwise the one
+    below - position by position (typical best player per club there). Going up: what to upgrade, and
+    realistic targets already at that level. Going down: who will want to leave and the wage risk.
+    The league, the season's rounds and today's date are read from the save. The save has no league
+    table I can read, so your position is estimated from squad strength: pass -LeaguePosition 3 for your
+    real one, and -GameDate 2027-01-06 if the estimated date is off. A league that isn't playable in
+    your save is estimated from the clubs just above / below yours in reputation.
 
 TACTICAL FAMILIARITY
   How quickly the team will learn your tactic: starters playing out of position, and the coaches that
@@ -218,6 +293,8 @@ DATA READ
   ASKING PRICE     An estimate: more for key players and long contracts, less near the end of a contract.
   POSITION         Natural, Accomplished, Competent, Unconvincing, Awkward - as on the game's position screen.
   WEAK LINK        Clearly below the rest of the club (well outside the normal spread).
+  CLUB NAMES       Read from the save, as the game names them (short names, e.g. "Man City"). Women's teams are
+                   marked "(women)"; "Free agent" = no contract. A rare "club #123" is a record that couldn't be read.
 
 
 ----------------------------------------------------------------------------------------------------------
@@ -234,6 +311,7 @@ FM Advisor folder shows a complete example. The format:
 
   name: 4-3-3 Possession              <- exactly as the tactic is called in the game
   mentality: Positive
+  style: Control Possession          <- optional: the FM27 style of play, for the tactic suggestions
   GK;  BGK; SK                        <- position; role with ball; role without ball; player (optional)
   DR;  IWB; FB;  Hansen
   AMR>MR; W; WMF                      <- AMR with the ball, MR without
@@ -297,6 +375,9 @@ folder with Notepad and add it at the end of the powershell line, before %*. Exa
    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0FM-Advisor.ps1" -UseTactic 2 -MaxAge 27 %*
 
   -UseTactic 2               plan for your 2nd tactic (or part of its name, e.g. -UseTactic tiki)
+  -PlayStyle gegenpress      style of play for the tactic suggestions: gegenpress, tiki-taka,
+                             vertical-tiki-taka, wing-play, route-one, fluid-counter, direct-counter,
+                             catenaccio, park-the-bus, control-possession (default: from the tactic)
   -Budget 25M                transfer budget to plan with (default: read from the save)
   -MaxValue 15M              hide transfer targets worth more than this
   -MaxAge 27                 hide transfer targets older than this
@@ -304,6 +385,9 @@ folder with Notepad and add it at the end of the powershell line, before %*. Exa
   -ShowUnlikely              also list targets who probably wouldn't talk to you
   -WageStretch 1.5           targets may earn up to 1.5 x your current top wage (default 1.3)
   -Opponent "Molde","Brann"  scout these clubs instead of the ones in fixtures.txt
+  -LeaguePosition 3          your current league position, for the promotion / relegation planning
+                             (default: estimated from squad strength)
+  -GameDate 2027-01-06       today's in-game date, if the one estimated from the save is off
   -ShowNumbers               show exact numbers for all players, also unscouted ones (spoils the scouting)
   -ClubColors "#hex,#hex"    report colours for this save (chapter 10)
   -ClubId 1126               your club's id, if the advisor can't find your club
