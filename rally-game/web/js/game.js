@@ -14,14 +14,27 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ } };
   const lowEnd = (navigator.hardwareConcurrency || 4) <= 4 || Math.min(screen.width, screen.height) * (window.devicePixelRatio || 1) < 700;
-  store.settings = Object.assign({ steer: 'buttons', autoGas: false, voice: true, sound: true, quality: lowEnd ? 'low' : 'high', cam: 0, livery: 0, stage: 0 }, store.settings || {});
+  store.settings = Object.assign({ steer: 'buttons', autoGas: false, voice: true, sound: true, quality: lowEnd ? 'low' : 'high', cam: 0, livery: 0, stage: 0, car: 'hatch' }, store.settings || {});
   store.best = store.best || {};
   const S = store.settings;
+  if (!S.paints) S.paints = { hatch: S.livery | 0 }; // older saves had one paint choice
 
-  // Reference times from the test driver (tools/sim.js); medals are measured against these.
-  const PAR = { pinewood: 114.3, frostline: 124.0, redmesa: 118.6, valley: 107.4 };
+  // the selected car and its paint
+  let CAR = G.carById(S.car);
+  const paintOf = (c) => c.paints[clamp(S.paints[c.id] | 0, 0, c.paints.length - 1)];
+  // best times are kept per car; the original car keeps the old keys
+  const bestKey = (id) => (CAR.id === 'hatch' ? id : id + '@' + CAR.id);
+
+  // Target times per car from the test driver (node tools/sim.js cars); medals are measured against these.
+  const PAR = {
+    hatch: { pinewood: 114.3, frostline: 124, redmesa: 118.6, valley: 107.4 },
+    mini: { pinewood: 118.7, frostline: 126, redmesa: 123.4, valley: 111 },
+    p205: { pinewood: 110, frostline: 119.7, redmesa: 113.8, valley: 104.7 },
+    fulmine: { pinewood: 113.2, frostline: 123.3, redmesa: 117.5, valley: 103.2 },
+  };
+  const par = (id) => (PAR[CAR.id] || PAR.hatch)[id];
   const MEDALS = [['Gold', 1.04, '#f2c230'], ['Silver', 1.15, '#c9ced6'], ['Bronze', 1.3, '#c27a45']];
-  const medalFor = (id, t) => { for (const m of MEDALS) if (t <= PAR[id] * m[1]) return m; return null; };
+  const medalFor = (id, t) => { for (const m of MEDALS) if (t <= par(id) * m[1]) return m; return null; };
 
   const fmt = (t) => {
     if (t == null || !isFinite(t)) return '–:––.––';
@@ -58,6 +71,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
   const audio = new G.Audio();
   audio.on = S.sound;
+  audio.setCar(CAR.sound);
 
   // ---- game state --------------------------------------------------------------
   const tracks = {};
@@ -89,10 +103,10 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       stageIdx = i; S.stage = i; save();
       T = trackFor(i);
       world = G.buildWorld(T, S.quality);
-      carM = G.buildCar(S.livery);
+      carM = G.buildCar(CAR, paintOf(CAR));
       world.scene.add(carM.root);
       if (carM.shadow) world.scene.add(carM.shadow);
-      ghostM = G.buildCar(0, true);
+      ghostM = G.buildCar(CAR, null, true);
       ghostM.root.visible = false;
       world.scene.add(ghostM.root);
       fx = new G.Particles(world.scene, S.quality === 'high' ? 700 : 350);
@@ -100,7 +114,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       fx.mat.uniforms.fogNear.value = world.th.fogNear; fx.mat.uniforms.fogFar.value = world.th.fogFar;
       skids = new G.Skids(world.scene, S.quality === 'high' ? 1400 : 700);
       camera.far = world.th.fogFar + 40; camera.updateProjectionMatrix();
-      car = new G.Car(T);
+      car = new G.Car(T, CAR.phys);
       vis.camInit = false;
       placeCarVisual(0);
       $('loading').classList.add('hidden');
@@ -108,12 +122,21 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     }, 30);
   }
 
+  // after a car or paint change in the menu
   function rebuildCar() {
     if (!world) return;
     world.scene.remove(carM.root); if (carM.shadow) world.scene.remove(carM.shadow);
     carM.dispose();
-    carM = G.buildCar(S.livery);
+    carM = G.buildCar(CAR, paintOf(CAR));
     world.scene.add(carM.root); if (carM.shadow) world.scene.add(carM.shadow);
+    if (ghostM.car !== CAR) {
+      world.scene.remove(ghostM.root); ghostM.dispose();
+      ghostM = G.buildCar(CAR, null, true);
+      ghostM.root.visible = false;
+      world.scene.add(ghostM.root);
+    }
+    car.setSpec(CAR.phys);
+    audio.setCar(CAR.sound);
     placeCarVisual(0);
   }
 
@@ -302,14 +325,38 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   const CAMS = [{ d: 6.3, h: 2.55, look: 4, lh: 1.1 }, { d: 9.6, h: 3.7, look: 6, lh: 1.2 }, null];
   const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
   function cycleCam() { S.cam = (S.cam + 1) % 3; save(); vis.camInit = false; }
+  // where on screen the menu leaves room for the car: centre and orbit distance, or null
+  function showcase() {
+    const menu = $('menu');
+    if (menu.classList.contains('hidden')) return null;
+    const W = window.innerWidth, H = window.innerHeight, portrait = W < H;
+    const gar = menu.querySelector('.garage').getBoundingClientRect();
+    let top = 0, left, right;
+    if (portrait) {
+      left = 0; right = W;
+      top = $('stageInfo').getBoundingClientRect().bottom;
+    } else {
+      const mr = menu.querySelector('.menu-r').getBoundingClientRect();
+      left = mr.left; right = mr.right;
+    }
+    const band = gar.top - top;
+    if (band < 70) return null;
+    const fov = camera.userData.baseFov || 62;
+    // from this angle a car looks about half its length tall; fit it in the band
+    const tall = 0.5 + 0.45 * CAR.shadow[1];
+    const r = clamp((tall * H) / (2 * Math.tan((fov * Math.PI) / 360) * band * 0.8), 5.5, 16);
+    return { x: (left + right) / 2, y: top + band / 2, r };
+  }
+
   function updateCamera(dt) {
+    if (camera.view && camera.view.enabled) camera.clearViewOffset();
     const base = camera.userData.baseFov || 62;
     const fov = base + clamp(car.speed * 0.22, 0, 12);
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-3 * dt)); camera.updateProjectionMatrix(); }
     const c = CAMS[S.cam];
     if (!c) {
       carM.root.updateMatrixWorld(true);
-      camera.position.set(0, 1.28, 0.35).applyMatrix4(carM.root.matrixWorld);
+      camera.position.set(0, CAR.eye[0], CAR.eye[1]).applyMatrix4(carM.root.matrixWorld);
       tmpV.set(0, 1.0, 12).applyMatrix4(carM.root.matrixWorld);
       camera.lookAt(tmpV);
       carM.root.visible = false;
@@ -363,13 +410,14 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     m.root.rotation.set(vis.pitch, car.h, vis.roll, 'YXZ');
     m.body.rotation.set(vis.bPitch, 0, vis.bRoll);
     m.body.position.y = vis.bY;
-    vis.spinF += (car.vf * dt) / 0.34;
-    if (!car.hb) vis.spinR += ((car.vf + (car.wheelspin || 0) * 6 * car.throttle) * dt) / 0.34;
+    const wr = CAR.wheel.r;
+    vis.spinF += (car.vf * dt) / wr;
+    if (!car.hb) vis.spinR += ((car.vf + (car.wheelspin || 0) * 6 * car.throttle) * dt) / wr;
     m.wheels[0].rotation.x = m.wheels[1].rotation.x = vis.spinF;
     m.wheels[2].rotation.x = m.wheels[3].rotation.x = vis.spinR;
     const steerVis = clamp(-car.steer * 0.5 * (1 - 0.55 * clamp(car.speed / 35, 0, 1)) - (car.speed > 4 ? car.beta * 0.7 : 0), -0.6, 0.6);
     m.pivots[0].rotation.y = m.pivots[1].rotation.y = steerVis;
-    for (let i = 0; i < 4; i++) m.pivots[i].position.y = 0.34 + (car.air ? -0.08 : 0);
+    for (let i = 0; i < 4; i++) m.pivots[i].position.y = wr + (car.air ? -0.08 : 0);
     if (m.tailMat) m.tailMat.color.setHex(car.brake > 0 ? 0xff2a2a : 0x6a0c0c);
     if (m.shadow) {
       const gy = T.ground(car.x, car.z);
@@ -382,7 +430,6 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     }
   }
 
-  const wheelOff = [[0.8, -1.27], [-0.8, -1.27]];
   let dustAcc = [0, 0];
   const dustCol = [0, 0, 0];
   function effects(dt) {
@@ -391,7 +438,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     const sp = car.speed;
     const lin = (c) => [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)];
     for (let w = 0; w < 2; w++) {
-      const [lx, lz] = wheelOff[w];
+      const lx = w ? -CAR.wheel.x : CAR.wheel.x, lz = CAR.wheel.zr;
       // local x is the car's left
       const x = car.x + ch * lx + sh * lz, z = car.z - sh * lx + ch * lz;
       const y = car.air ? car.y : T.ground(x, z);
@@ -438,7 +485,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     raceT = 0; penalty = 0; progress = T.carS; splitTimes = []; noteIdx = 0; offT = 0; wrongT = 0; stuckT = 0;
     shownNote = -1; $('note').classList.add('hidden');
     ghostRec = []; recAcc = 0;
-    const best = store.best[T.def.id];
+    const best = store.best[bestKey(T.def.id)];
     ghostPlay = best && best.ghost && best.ghost.length > 8 ? best.ghost : null;
     ghostM.root.visible = false;
     $('hGhost').style.display = ghostPlay ? '' : 'none';
@@ -480,25 +527,24 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     state = 'results';
     show('hud', false);
     const id = T.def.id;
-    const prev = store.best[id];
+    const prev = store.best[bestKey(id)];
     const isBest = !prev || finishT < prev.time;
     const medal = medalFor(id, finishT);
     if (isBest) {
-      store.best[id] = { time: finishT, splits: splitTimes.slice(), ghost: ghostRec, medal: medal ? medal[0] : null, date: Date.now() };
+      store.best[bestKey(id)] = { time: finishT, splits: splitTimes.slice(), ghost: ghostRec, medal: medal ? medal[0] : null, car: CAR.id, date: Date.now() };
       save();
     }
-    const best = store.best[id];
     const next = G.STAGES[(stageIdx + 1) % G.STAGES.length];
     const parts = ['<div class="res-l">'];
-    parts.push(`<p class="kicker">${T.def.name} · ${T.surface.name}</p>`);
+    parts.push(`<p class="kicker">${T.def.name} · ${T.surface.name} · ${CAR.name}</p>`);
     parts.push(`<div class="bigtime">${fmt(finishT)}</div>`);
     if (medal) parts.push(`<div class="medal" style="--m:${medal[2]}"><i></i>${medal[0]}</div>`);
-    else parts.push(`<div class="medal none">Bronze is ${fmt(PAR[id] * MEDALS[2][1])}</div>`);
-    parts.push(isBest ? `<p class="pb">${prev ? 'New best time, ' + fmtDelta(finishT - prev.time) : 'First time set on this stage'}</p>` : `<p class="pb off">${fmtDelta(finishT - prev.time)} on your best (${fmt(prev.time)})</p>`);
+    else parts.push(`<div class="medal none">Bronze is ${fmt(par(id) * MEDALS[2][1])}</div>`);
+    parts.push(isBest ? `<p class="pb">${prev ? 'New best time, ' + fmtDelta(finishT - prev.time) : 'First time in this car on this stage'}</p>` : `<p class="pb off">${fmtDelta(finishT - prev.time)} on your best (${fmt(prev.time)})</p>`);
     parts.push('</div><div class="res-r">');
     const rows = splitTimes.map((t, k) => `<tr><td>Split ${k + 1}</td><td>${fmt(t)}</td><td>${prev && prev.splits && prev.splits[k] != null ? fmtDelta(t - prev.splits[k]) : ''}</td></tr>`);
     rows.push(`<tr><td>Penalties</td><td>${penalty ? '+' + penalty + 's' : 'None'}</td><td></td></tr>`);
-    rows.push(`<tr><td>Targets</td><td colspan="2">${MEDALS.map((m) => `<span class="dot" style="--m:${m[2]}"></span>${fmt(PAR[id] * m[1])}`).join(' ')}</td></tr>`);
+    rows.push(`<tr><td>Targets</td><td colspan="2">${MEDALS.map((m) => `<span class="dot" style="--m:${m[2]}"></span>${fmt(par(id) * m[1])}`).join(' ')}</td></tr>`);
     parts.push(`<table class="splits">${rows.join('')}</table>`);
     parts.push(`<div class="actions"><button class="btn go" id="rRetry">Retry</button><button class="btn" id="rNext">Next: ${next.name}</button><button class="btn ghost" id="rMenu">Menu</button></div></div>`);
     $('resBody').innerHTML = parts.join('');
@@ -507,7 +553,6 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     $('rNext').onclick = () => { show('results', false); loadStage((stageIdx + 1) % G.STAGES.length, startRace); };
     $('rMenu').onclick = () => toMenu();
     renderStageList();
-    void best;
   }
 
   function pauseGame() {
@@ -543,18 +588,25 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
     if (state === 'menu' || state === 'boot') {
       menuAng += dt * 0.12;
-      const r = 8.5;
       placeCarVisual(0);
       carM.root.visible = true;
-      camera.fov = camera.userData.baseFov || 62; camera.updateProjectionMatrix();
-      // orbit the car, framed toward the right so the menu doesn't cover it
+      camera.fov = camera.userData.baseFov || 62;
+      // orbit the car, shown in the free space the menu leaves (above the garage card)
+      const sc = showcase();
+      const r = sc ? sc.r : 8.5;
       const sa = Math.sin(menuAng), ca = Math.cos(menuAng);
-      camera.position.set(car.x + sa * r, car.y + 2.2, car.z + ca * r);
+      camera.position.set(car.x + sa * r, car.y + 0.5 + r * 0.2, car.z + ca * r);
       const gy = T.ground(camera.position.x, camera.position.z) + 1;
       if (camera.position.y < gy) camera.position.y = gy;
-      const portrait = window.innerWidth < window.innerHeight;
-      const side = portrait ? 0 : 3.2;
-      camera.lookAt(car.x - ca * side, car.y + (portrait ? -0.6 : -0.2), car.z + sa * side);
+      const W = window.innerWidth, H = window.innerHeight;
+      if (sc) {
+        camera.setViewOffset(W, H, W / 2 - sc.x, H / 2 - sc.y, W, H);
+        camera.lookAt(car.x, car.y + 0.6, car.z);
+      } else {
+        camera.clearViewOffset();
+        const portrait = W < H, side = portrait ? 0 : 3.2;
+        camera.lookAt(car.x - ca * side, car.y + (portrait ? -0.6 : -0.2), car.z + sa * side);
+      }
       audio.update(null, dt, false);
     } else if (state === 'countdown' || state === 'racing' || state === 'finished') {
       const inp = readInput(dt);
@@ -594,7 +646,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
             if (splitTimes[k] == null && progress >= T.splits[k]) {
               const t = raceT + penalty;
               splitTimes[k] = t;
-              const b = store.best[T.def.id];
+              const b = store.best[bestKey(T.def.id)];
               const d = $('hDelta');
               if (b && b.splits && b.splits[k] != null) {
                 const dd = t - b.splits[k];
@@ -641,7 +693,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   // ---- menus -----------------------------------------------------------------------------
   function renderStageList() {
     $('stages').innerHTML = G.STAGES.map((d, i) => {
-      const b = store.best[d.id];
+      const b = store.best[bestKey(d.id)];
       const t = trackFor(i);
       const m = b ? medalFor(d.id, b.time) : null;
       return `<button class="stage${i === stageIdx ? ' sel' : ''}" data-i="${i}" style="--sky:${'#' + G.THEMES[d.theme].skyTop.toString(16).padStart(6, '0')};--gnd:${'#' + G.THEMES[d.theme].ground[0].toString(16).padStart(6, '0')}">
@@ -669,13 +721,33 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     renderStageList();
     loadStage(i);
   });
-  $('liveries').innerHTML = G.LIVERIES.map((l, i) => `<button class="liv${i === S.livery ? ' sel' : ''}" data-i="${i}" aria-label="${l.name} livery" style="--a:#${l.body.toString(16).padStart(6, '0')};--b:#${l.accent.toString(16).padStart(6, '0')}"></button>`).join('');
+  // garage: car, its handling at a glance, and paint
+  const col = (n) => '#' + n.toString(16).padStart(6, '0');
+  function renderGarage() {
+    $('carName').textContent = CAR.name;
+    $('carMeta').textContent = `${CAR.drive} · ${G.CARS.indexOf(CAR) + 1} of ${G.CARS.length}`;
+    $('carBlurb').textContent = CAR.blurb;
+    $('carStats').innerHTML = [['Power', CAR.stats.power], ['Traction', CAR.stats.traction], ['Agility', CAR.stats.agility]]
+      .map(([l, v]) => `<li>${l}<i role="img" aria-label="${l} ${v} of 10"><b style="--v:${v * 10}%"></b></i></li>`).join('');
+    const sel = S.paints[CAR.id] | 0;
+    $('liveries').innerHTML = CAR.paints.map((l, i) => `<button class="liv${i === sel ? ' sel' : ''}" data-i="${i}" aria-label="${l.name} paint" title="${l.name}" style="--a:${col(l.body)};--b:${col(l.roof != null ? l.roof : l.accent)}"></button>`).join('');
+  }
+  function pickCar(step) {
+    audio.init();
+    CAR = G.CARS[(G.CARS.indexOf(CAR) + step + G.CARS.length) % G.CARS.length];
+    S.car = CAR.id; save();
+    renderGarage(); renderStageList();
+    rebuildCar();
+  }
+  $('carPrev').addEventListener('click', () => pickCar(-1));
+  $('carNext').addEventListener('click', () => pickCar(1));
   $('liveries').addEventListener('click', (e) => {
     const b = e.target.closest('.liv'); if (!b) return;
-    S.livery = +b.dataset.i; save();
+    S.paints[CAR.id] = +b.dataset.i; save();
     for (const x of $('liveries').children) x.classList.toggle('sel', x === b);
     rebuildCar();
   });
+  renderGarage();
   $('btnStart').addEventListener('click', () => { if (world && state === 'menu') startRace(); });
   $('btnPause').addEventListener('click', pauseGame);
   $('btnCam').addEventListener('click', cycleCam);
@@ -751,5 +823,5 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   });
 
   // test hook
-  G.debug = { get state() { return state; }, get car() { return car; }, get fx() { return fx; }, get S() { return S; }, get T() { return T; }, get progress() { return progress; }, startRace, keys, touch };
+  G.debug = { get state() { return state; }, get car() { return car; }, get CAR() { return CAR; }, pickCar, get fx() { return fx; }, get S() { return S; }, get T() { return T; }, get progress() { return progress; }, startRace, keys, touch };
 })(PR);

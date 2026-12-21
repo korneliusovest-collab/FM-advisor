@@ -1,6 +1,6 @@
 # Pacenote Rally
 
-A 3D rally time-trial game for Android. You get four special stages: forest gravel, snow, desert and mountain tarmac. A co-driver reads the pace notes aloud, and you race a ghost of your best run.
+A 3D rally time-trial game for Android. You get four special stages: forest gravel, snow, desert and mountain tarmac, and four cars to drive them in. A co-driver reads the pace notes aloud, and you race a ghost of your best run.
 
 ## Install on an Android phone
 
@@ -9,6 +9,19 @@ A 3D rally time-trial game for Android. You get four special stages: forest grav
 3. Requires Android 8.0 or newer. The game runs in landscape.
 
 The APK is signed with a local debug key, so it is fine for sideloading. To publish on Google Play, sign it with your own release key first (see `android/app/build.gradle`).
+
+## Cars
+
+Pick the car on the menu with the ◀ ▶ arrows, and tap a swatch to change its paint. Each car keeps its own best times, ghosts and medal targets.
+
+| Car | Drive | Character | Paint schemes |
+| --- | --- | --- | --- |
+| Club Hatch | FWD | Balanced and forgiving; the original car | Arctic, Hornet, Ember, Moss |
+| Morris Mini | FWD | Light, short and very nimble, but slow on the straights | Monte (red, white roof), Racing green, Snowberry |
+| Peugeot 205 T16 | 4WD turbo | Group B: huge traction and pull on loose surfaces, turbo whistle | Works (white with blue, yellow and red stripes), Midnight, Graphite |
+| Fulmine B | RWD | Original red mid-engined Group B wedge: fastest on tarmac, tail-happy on throttle | Rosso, Bianco, Giallo |
+
+The models are low-poly likenesses with no badges or sponsor logos. The Mini and 205 names belong to their trademark owners, so rename those two (in `web/js/cars.js`) or get permission before publishing the game on Google Play.
 
 ## How to play
 
@@ -30,8 +43,9 @@ The pace notes follow the usual rally scale. Each corner gets a number from 1 (t
 web/            The game itself (plain HTML + JavaScript, three.js r159)
   index.html    Screens, HUD and styles
   js/track.js   Stage generator: road, elevation, pace notes, props (no rendering)
+  js/cars.js    The cars: names, paint schemes, handling numbers, engine sound
   js/physics.js Car handling model (no rendering)
-  js/world.js   3D scene: terrain, road, trees, car model, dust, skid marks
+  js/world.js   3D scene: terrain, road, trees, car models, dust, skid marks
   js/audio.js   Synthesised engine, gravel, skid and crash sounds
   js/game.js    Game loop, controls, camera, co-driver, menus, saving
 android/        Android app: a full-screen WebView that ships web/ as its assets
@@ -58,6 +72,7 @@ Serve the `web` folder and open it:
 ```sh
 cd web && python3 -m http.server 8000   # then open http://localhost:8000
 node tools/sim.js                       # stage + handling checks, prints bot times
+node tools/sim.js cars                  # every car on every stage, and their medal targets
 ```
 
 ## Credits

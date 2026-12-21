@@ -1,11 +1,13 @@
 // Headless checks: builds every stage and lets a simple bot drive it.
-// Usage: node tools/sim.js            (all stages)
-//        node tools/sim.js pinewood   (one stage, verbose)
+// Usage: node tools/sim.js                 (all stages, base car)
+//        node tools/sim.js pinewood        (one stage, verbose)
+//        node tools/sim.js all mini        (all stages in one car)
+//        node tools/sim.js cars            (every car on every stage: times table)
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const web = path.join(__dirname, '..', 'web', 'js');
-for (const f of ['track.js', 'physics.js']) vm.runInThisContext(fs.readFileSync(path.join(web, f), 'utf8'), { filename: f });
+for (const f of ['track.js', 'cars.js', 'physics.js']) vm.runInThisContext(fs.readFileSync(path.join(web, f), 'utf8'), { filename: f });
 /* global PR */
 
 function curvatureTable(T) {
@@ -18,12 +20,13 @@ function curvatureTable(T) {
 }
 
 function drive(T, opts = {}) {
-  const car = new PR.Car(T);
+  const car = new PR.Car(T, opts.spec);
   const kap = curvatureTable(T);
   const dt = 1 / 120;
   let t = 0, maxSpeed = 0, hits = 0, airs = 0, maxAir = 0, wasAir = false, offroad = 0, resets = 0, maxBeta = 0;
   let progress = T.carS, started = false, startT = 0;
-  const mu = T.surface.mu;
+  const P = car.P;
+  const mu = T.surface.mu * P.grip * (T.surface.loose ? P.loose : 1);
   const log = [];
   while (t < 400) {
     const q = car.q;
@@ -54,12 +57,17 @@ function drive(T, opts = {}) {
     const i0 = T.indexAtS(sNow);
     for (let j = i0; j < Math.min(T.n, i0 + 160); j += 2) {
       const vc = Math.sqrt((mu * 9.81 * (opts.k || 1.0)) / Math.max(kap[j], 1e-4));
-      const dist = Math.max(0, T.s[j] - sNow - 4);
+      // no braking while flying: a crest before the corner eats braking distance
+      let airLoss = 0;
+      for (const b of T.bumps) if (b.s > sNow && b.s < T.s[j]) airLoss += Math.min(30, car.speed * 0.45);
+      const dist = Math.max(0, T.s[j] - sNow - 4 - airLoss);
       vt = Math.min(vt, Math.sqrt(vc * vc + 2 * mu * 9.81 * 0.8 * dist));
     }
     let throttle = 1, brake = 0;
     if (car.speed > vt + 0.5) { throttle = 0; brake = PR.clamp((car.speed - vt) / 1.5, 0.5, 1); }
     else if (car.speed > vt - 1) throttle = 0.3;
+    // ease off when the car is already sideways, like a driver would
+    if (throttle === 1 && Math.abs(car.beta) > 0.35) throttle = 0.5;
     const handbrake = opts.hb && kap[i0 + 5] > 1 / 13 && car.speed > 8;
     car.step(dt, { steer, throttle, brake, handbrake });
     t += dt;
@@ -80,15 +88,42 @@ function drive(T, opts = {}) {
   return { time: t - startT, maxKmh: maxSpeed * 3.6, hits, airs, maxAir, offroad, resets, maxBeta, log };
 }
 
-function accelTest(T) {
-  const car = new PR.Car(T);
+function accelTest(T, spec) {
+  const car = new PR.Car(T, spec);
   let t = 0, t100 = 0;
   // drive straight on a flat temporary surface: just integrate on the start straight
   while (t < 8) { car.step(1 / 120, { steer: 0, throttle: 1, brake: 0, handbrake: false }); t += 1 / 120; if (!t100 && car.speed >= 27.78) t100 = t; }
   return t100;
 }
 
-const only = process.argv[2];
+const only = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2] : null;
+if (only === 'cars') {
+  // Each car's target time = the base car's target × how much faster or slower the
+  // bot is in that car (at k 0.9, or 0.8 if either run left the road).
+  const BASE_PAR = { pinewood: 114.3, frostline: 124.0, redmesa: 118.6, valley: 107.4 };
+  const stages = PR.STAGES.map((def) => PR.buildStage(def));
+  const runs = {};
+  for (const c of PR.CARS) {
+    runs[c.id] = stages.map((T) => [0.8, 0.9].map((k) => drive(T, { k, spec: c.phys })));
+    const d = stages.map((T) => drive(T, { k: 0.8, digital: true, spec: c.phys }));
+    console.log(`${c.id.padEnd(8)} ` + stages.map((T, i) => {
+      const [a8, a9] = runs[c.id][i];
+      return `${T.def.id}: ${a9.time.toFixed(1)}s (off ${a9.offroad.toFixed(0)}) digital ${d[i].time.toFixed(1)}s (off ${d[i].offroad.toFixed(0)}) 0-100 ${accelTest(T, c.phys).toFixed(1)}`;
+    }).join(' | '));
+  }
+  const par = {};
+  for (const c of PR.CARS) {
+    par[c.id] = {};
+    stages.forEach((T, i) => {
+      const b = runs.hatch[i], r = runs[c.id][i];
+      const k = b[1].offroad < 2 && r[1].offroad < 2 ? 1 : 0;
+      par[c.id][T.def.id] = +(BASE_PAR[T.def.id] * (r[k].time / b[k].time)).toFixed(1);
+    });
+  }
+  console.log('\nPAR = ' + JSON.stringify(par));
+  process.exit(0);
+}
+const spec = process.argv[3] ? PR.carById(process.argv[3]).phys : undefined;
 for (const def of PR.STAGES) {
   if (only && def.id !== only) continue;
   const t0 = Date.now();
@@ -100,11 +135,11 @@ for (const def of PR.STAGES) {
   for (let i = 0; i < T.n; i++) { minY = Math.min(minY, T.py[i]); maxY = Math.max(maxY, T.py[i]); }
   console.log(`\n== ${def.name}: ${(T.length / 1000).toFixed(2)} km, built in ${ms} ms, ${T.n} samples, ${T.props.length} props`);
   console.log(`   corners by grade (HP,1..6): ${grades.join(' ')}  bumps: ${T.bumps.length}  elevation ${minY.toFixed(0)}..${maxY.toFixed(0)} m`);
-  console.log(`   0-100 km/h: ${accelTest(T).toFixed(2)} s`);
+  console.log(`   0-100 km/h: ${accelTest(T, spec).toFixed(2)} s`);
   console.log('   notes: ' + T.notes.slice(0, 8).map((n) => n.say).join(' | '));
   for (const mode of ['analog-0.75', 'analog-0.9', 'analog-1.0', 'digital-0.8']) {
     const k = +mode.split('-')[1];
-    const r = drive(T, { verbose: !!only && mode.startsWith('digital'), digital: mode.startsWith('digital'), k });
+    const r = drive(T, { verbose: !!only && mode.startsWith('digital'), digital: mode.startsWith('digital'), k, spec });
     console.log(`   ${mode} bot: ${r.time.toFixed(2)} s, top ${r.maxKmh.toFixed(0)} km/h, hits ${r.hits}, jumps ${r.airs} (max air ${r.maxAir.toFixed(2)} s), offroad ${r.offroad.toFixed(1)} s, resets ${r.resets}, max drift ${(r.maxBeta * 57.3).toFixed(0)} deg`);
     if (only && mode.startsWith('digital')) console.log(r.log.slice(0, 40).join('\n'));
   }

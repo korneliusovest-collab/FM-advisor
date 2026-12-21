@@ -4,17 +4,22 @@
 var PR = typeof PR !== 'undefined' ? PR : {};
 (function (G) {
   'use strict';
-  const g = 9.81, WB = 2.55;
+  const g = 9.81;
   const { clamp } = G;
+  const BASE = { pow: 1, top: 1, trac: 1, grip: 1, loose: 1, rot: 1, pwr: 0, slide: 0.42, resp: 1, circle: 0.3, wb: 2.55, hit: [1.15, 0.95] };
   // upper speed of each gear (m/s), for engine note and gauge only
   const GEARS = [0, 13, 21, 29, 37, 45, 70];
 
   class Car {
-    constructor(track) {
+    constructor(track, spec) {
       this.T = track;
       this.q = {};
+      this.setSpec(spec);
       this.reset(track.carS);
     }
+
+    // per-car handling (see cars.js); missing values fall back to the base car
+    setSpec(spec) { this.P = Object.assign({}, BASE, spec || {}); }
 
     reset(s) {
       const T = this.T, i = T.indexAtS(s);
@@ -33,7 +38,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     }
 
     step(dt, inp) {
-      const T = this.T, q = this.q;
+      const T = this.T, q = this.q, P = this.P;
       this.impact = 0;
       T.nearest(this.x, this.z, q);
       const e = q.ok ? q.d - G.HW : 99;
@@ -45,6 +50,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       this.onRoad = e <= 0.3;
       this.surf = surf;
       let mu = surf.mu * (e > 0 && e < 1.2 ? 0.86 : 1);
+      const muLat = mu * P.grip * (surf.loose ? P.loose : 1);
 
       const sh = Math.sin(this.h), ch = Math.cos(this.h);
       // forward f = (sh, ch); right r = (-ch, sh)
@@ -59,12 +65,12 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       let aLong = 0;
       if (!this.air) {
         // --- longitudinal ---
-        const vmax = surf.vmax;
+        const vmax = surf.vmax * P.top;
         if (thr > 0) {
           if (vf > -0.5) {
             const r = clamp(Math.max(vf, 0) / vmax, 0, 1);
-            let a = thr * 9.6 * (1 - r * r) * surf.acc;
-            const lim = mu * g * 1.05;
+            let a = thr * 9.6 * P.pow * (1 - r * r) * surf.acc;
+            const lim = mu * g * 1.05 * P.trac;
             this.wheelspin = Math.max(0, a - lim) / 6 + (surf.loose && vf < 12 ? thr * (1 - vf / 12) * 0.6 : 0);
             a = Math.min(a, lim);
             aLong += a;
@@ -73,7 +79,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
           }
         } else this.wheelspin = 0;
         if (brk > 0) {
-          if (vf > 0.6) aLong -= brk * mu * g * 1.1;
+          if (vf > 0.6) aLong -= brk * mu * P.grip * g * 1.1;
           else if (thr === 0) aLong -= brk * (vf > -9 ? 5.5 : 0); // reverse
         }
         if (hb) aLong -= Math.sign(vf) * Math.min(Math.abs(vf) * 4, mu * g * 0.55);
@@ -92,26 +98,28 @@ var PR = typeof PR !== 'undefined' ? PR : {};
         // over-rotation is what hangs the tail out. Handbrake allows much more.
         const beta = Math.atan2(vl, Math.abs(vf) + 0.5);
         const sp = Math.max(Math.abs(vf), 4);
-        const allow = (hb ? 1.35 : surf.loose ? 0.15 + 0.25 * thr : 0.1) * clamp(v / 9, 0, 1);
-        const wMax = (mu * g * 1.12) / sp + allow;
-        const wKin = (Math.abs(vf) * Math.tan(0.6)) / WB;
+        let allow = hb ? 1.35 : ((surf.loose ? 0.15 + 0.25 * thr : 0.1) * P.rot + P.pwr * thr * clamp(v / 12, 0, 1));
+        allow = Math.max(0.03, allow) * clamp(v / 9, 0, 1);
+        const wMax = (muLat * g * 1.12) / sp + allow;
+        const wKin = (Math.abs(vf) * Math.tan(0.6)) / P.wb;
         let target = -inp.steer * Math.min(wKin, wMax) * (vf < -0.3 ? -1 : 1);
         // keep slides catchable: the rear tyres straighten the car, and big
         // drift angles get leaned against hard (less so on the handbrake)
         if (v > 3 && vf > -1) {
           const k = clamp(v / 10, 0, 1);
           if (!hb) target -= beta * 1.1 * k;
-          const lim = hb ? 1.1 : 0.42;
+          const lim = hb ? 1.1 : P.slide;
           if (Math.abs(beta) > lim) target -= Math.sign(beta) * (Math.abs(beta) - lim) * 7 * k;
         }
-        const rate = (hb ? 10 : 8) * mu;
+        const rate = (hb ? 10 : 8) * mu * P.resp;
         this.w += (target - this.w) * (1 - Math.exp(-rate * dt));
 
         // --- lateral grip with friction circle ---
-        let latMax = mu * g * (hb ? 0.45 : 1.12);
-        if (surf.loose && thr > 0) latMax *= 1 - 0.1 * thr * clamp(v / 25, 0, 1);
-        const used = clamp(Math.abs(aLong) / (mu * g * 1.1), 0, 1);
-        latMax *= 1 - 0.3 * used * used;
+        let latMax = muLat * g * (hb ? 0.45 : 1.12);
+        // power costs cornering grip, less so when all four wheels share it
+        if (surf.loose && thr > 0) latMax *= 1 - 0.1 * (P.circle / 0.3) * thr * clamp(v / 25, 0, 1);
+        const used = clamp(Math.abs(aLong) / (mu * g * 1.1 * Math.max(1, P.trac)), 0, 1);
+        latMax *= 1 - P.circle * used * used;
         const want = -vl * 16;
         const aLat = clamp(want, -latMax, latMax);
         if (Math.abs(aLat * dt) >= Math.abs(vl)) vl = 0; else vl += aLat * dt;
@@ -161,8 +169,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       }
 
       // --- obstacles: two circles along the car ---
-      for (const off of [1.15, -1.15]) {
-        const cx = this.x + sh2 * off, cz = this.z + ch2 * off, cr = 0.95;
+      for (const off of [P.hit[0], -P.hit[0]]) {
+        const cx = this.x + sh2 * off, cz = this.z + ch2 * off, cr = P.hit[1];
         T.colliders(cx, cz, (p) => {
           if (this.y > p.y + (p.type === 7 ? 1.2 : 6)) return;
           const dx = cx - p.x, dz = cz - p.z, rr = cr + p.r;
@@ -188,10 +196,11 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       this.speed = Math.hypot(this.vx, this.vz);
       const sp = Math.abs(vf);
       let gear = this.gear;
-      while (gear < 6 && sp > GEARS[gear] * 0.98) gear++;
-      while (gear > 1 && sp < GEARS[gear - 1] * 0.78) gear--;
+      const gs = P.top;
+      while (gear < 6 && sp > GEARS[gear] * gs * 0.98) gear++;
+      while (gear > 1 && sp < GEARS[gear - 1] * gs * 0.78) gear--;
       this.gear = vf < -0.5 ? 0 : gear;
-      const lo = gear === 1 ? 0 : GEARS[gear - 1] * 0.62, hi = GEARS[gear];
+      const lo = gear === 1 ? 0 : GEARS[gear - 1] * gs * 0.62, hi = GEARS[gear] * gs;
       let rpm = 1000 + 6600 * clamp((sp - lo) / (hi - lo), 0, 1);
       if (this.air && thr > 0) rpm = 7800;
       rpm += this.wheelspin * 1600 * thr;

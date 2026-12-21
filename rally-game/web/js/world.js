@@ -540,108 +540,332 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     };
   };
 
-  // ---- the car ----------------------------------------------------------------
-  G.LIVERIES = [
-    { id: 'white', name: 'Arctic', body: 0xf3f4f6, accent: 0x1d5fd1, accent2: 0xe8262b },
-    { id: 'yellow', name: 'Hornet', body: 0xffcf1f, accent: 0x15171a, accent2: 0x15171a },
-    { id: 'red', name: 'Ember', body: 0xd91f26, accent: 0xffffff, accent2: 0x15171a },
-    { id: 'green', name: 'Moss', body: 0x1d6b45, accent: 0xf2f2f2, accent2: 0xffcf1f },
-  ];
-
+  // ---- the cars -----------------------------------------------------------------
+  // Low-poly models built from extruded side profiles plus boxes. Car space:
+  // +z forward, +y up, x across (symmetric). Each builder adds geometry through A.
   function numberTexture(n, livery) {
-    return tex(canvas(128, 128, (g, w, h) => {
-      g.fillStyle = hex(livery.body); g.fillRect(0, 0, w, h);
-      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.fill();
-      g.lineWidth = 6; g.strokeStyle = hex(livery.accent); g.stroke();
-      g.fillStyle = '#111'; g.font = 'italic 800 70px "Barlow Condensed", "Arial Narrow", sans-serif';
+    return tex(canvas(128, 128, (g) => {
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 6; g.strokeStyle = hex(livery.ring || livery.accent);
+      g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#111'; g.font = 'italic 800 ' + (n > 9 ? 60 : 70) + 'px "Barlow Condensed", "Arial Narrow", sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 68);
     }));
   }
 
-  G.buildCar = function (liveryIdx, ghost) {
-    const L = G.LIVERIES[liveryIdx % G.LIVERIES.length];
+  const GLASS = 0x1b2733, BLACK = 0x15171a, CHROME = 0xd3d6da, DARK = 0x0d0e10;
+  const shade = (h, k) => {
+    const r = Math.min(255, Math.round(((h >> 16) & 255) * k)), g = Math.min(255, Math.round(((h >> 8) & 255) * k)), b = Math.min(255, Math.round((h & 255) * k));
+    return (r << 16) | (g << 8) | b;
+  };
+
+  // geometry helpers shared by the car builders
+  const K = {
+    // side profile [[z, y], ...] extruded across the car, centred on x = 0
+    extrude(pts, depth, bevel) {
+      const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+      const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
+      g.rotateY(-Math.PI / 2);
+      g.translate(depth / 2, 0, 0);
+      return g;
+    },
+    // narrow the shape: f(y, z) gives the factor for x at that point
+    taper(g, f) {
+      g = g.index ? g.toNonIndexed() : g;
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * f(p.getY(i), p.getZ(i)));
+      g.computeVertexNormals();
+      return g;
+    },
+    box: (w, h, d, x, y, z, col) => painted(new THREE.BoxGeometry(w, h, d).translate(x, y, z), col),
+    // a box tilted about x (positive angle lifts the front edge)
+    slab: (w, h, d, ang, x, y, z, col) => painted(new THREE.BoxGeometry(w, h, d).rotateX(-ang).translate(x, y, z), col),
+    // a strip running from (z0, y0) to (z1, y1) on the side of the car at x
+    beam(z0, y0, z1, y1, w, t, x, col) {
+      const dz = z1 - z0, dy = y1 - y0, len = Math.hypot(dz, dy);
+      return painted(new THREE.BoxGeometry(t, len, w).rotateX(Math.atan2(dz, dy)).translate(x, (y0 + y1) / 2, (z0 + z1) / 2), col);
+    },
+    // round thing facing forward/back (lamps, exhausts)
+    disc: (r, len, x, y, z, col, seg) => painted(new THREE.CylinderGeometry(r, r, len, seg || 12).rotateX(Math.PI / 2).translate(x, y, z), col),
+    // half-ring around a wheel, seen from the side
+    arch(r0, r1, depth, x, y, z, col) {
+      const a0 = -0.08, a1 = Math.PI + 0.08;
+      const sh = new THREE.Shape();
+      sh.moveTo(Math.cos(a0) * r1, Math.sin(a0) * r1);
+      sh.absarc(0, 0, r1, a0, a1, false);
+      sh.lineTo(Math.cos(a1) * r0, Math.sin(a1) * r0);
+      sh.absarc(0, 0, r0, a1, a0, true);
+      const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 9 });
+      g.rotateY(-Math.PI / 2);
+      g.translate(depth / 2 + x, y, z);
+      return painted(g, col);
+    },
+  };
+
+  // A.body(geo) painted parts · A.lamp(geo) always lit · A.tail(geo) brake lights · A.number(x, y, z, size)
+  const BUILDERS = {
+    hatch(A, P) {
+      A.body(painted(K.extrude([[-2.0, 0.3], [-2.06, 0.62], [-1.98, 0.98], [1.0, 1.0], [1.9, 0.84], [2.04, 0.58], [1.98, 0.3]], 1.7, 0.07), P.body));
+      A.body(K.box(1.52, 0.07, 1.64, 0, 1.47, -0.66, P.body));
+      A.body(K.box(1.62, 0.06, 0.36, 0, 1.48, -1.86, P.accent2)); // spoiler
+      for (const [x, z] of [[0.86, 1.28], [-0.86, 1.28], [0.86, -1.27], [-0.86, -1.27]]) A.body(K.box(0.16, 0.2, 0.95, x, 0.74, z, P.body));
+      A.body(painted(K.extrude([[-1.92, 0.97], [-1.5, 1.4], [0.22, 1.42], [1.04, 0.97]], 1.5, 0.05), GLASS));
+      for (const sx of [-1, 1]) {
+        A.body(K.box(0.02, 0.16, 3.7, sx * 0.947, 0.7, 0, P.accent)); // over the arch flares
+        A.body(K.box(0.02, 0.06, 3.7, sx * 0.947, 0.56, 0, P.accent2));
+        A.body(K.box(0.06, 0.06, 0.16, sx * 0.95, 1.08, 0.78, BLACK)); // mirrors
+        A.body(K.box(0.34, 0.32, 0.03, sx * 0.68, 0.3, -1.66, BLACK)); // mud flaps
+        A.body(K.box(0.34, 0.32, 0.03, sx * 0.68, 0.3, 0.9, BLACK));
+        A.body(K.box(0.06, 0.18, 0.06, sx * 0.6, 1.36, -1.86, BLACK));
+        A.lamp(K.box(0.36, 0.13, 0.08, sx * 0.6, 0.76, 2.05, 0xfff7da));
+        A.lamp(K.disc(0.1, 0.06, sx * 0.62, 0.56, 2.15, 0xfff1b0, 10)); // spot lamps on the bumper
+        A.lamp(K.disc(0.1, 0.06, sx * 0.22, 0.56, 2.15, 0xfff1b0, 10));
+        A.tail(K.box(0.38, 0.14, 0.06, sx * 0.6, 0.8, -2.1, 0xffffff));
+      }
+      A.body(K.box(1.84, 0.16, 0.18, 0, 0.38, 2.04, 0x22252a)); // bumpers
+      A.body(K.box(1.84, 0.16, 0.16, 0, 0.38, -2.04, 0x22252a));
+      A.body(K.box(1.2, 0.05, 1.1, 0, 1.02, 1.42, P.accent)); // bonnet stripe
+      A.body(K.box(0.4, 0.05, 1.6, 0, 1.47, -0.66, P.accent));
+      A.body(K.box(1.0, 0.18, 0.04, 0, 0.66, 2.1, 0x101215)); // grille
+      A.number(0.96, 0.74, 0.25, 0.5);
+    },
+
+    // 1960s Mini: a box on tiny wheels at the corners, upright glass, two-tone roof
+    mini(A, P) {
+      const lower = K.taper(K.extrude([[-1.45, 0.25], [-1.49, 0.34], [-1.49, 0.84], [-1.44, 0.88], [-1.32, 0.9], [0.5, 0.91], [1.12, 0.87], [1.38, 0.82], [1.48, 0.72], [1.5, 0.45], [1.45, 0.27], [1.36, 0.25]], 1.24, 0.05),
+        (y, z) => (z > 1.12 ? 1 - 0.22 * ((z - 1.12) / 0.43) ** 2 : 1) * (z < -1.3 ? 1 - 0.1 * ((-1.3 - z) / 0.24) ** 2 : 1) * (y > 0.8 ? 1 - 0.06 * (y - 0.8) / 0.16 : 1) * (y < 0.32 ? 1 - 0.05 * (0.32 - y) / 0.12 : 1));
+      A.body(painted(lower, P.body));
+      // glasshouse with body-coloured pillars, leaning in toward the roof
+      const g = [painted(K.extrude([[-1.36, 0.93], [-1.28, 1.27], [0.2, 1.29], [0.47, 0.93]], 1.1, 0.03), GLASS)];
+      for (const sx of [-1, 1]) {
+        const x = sx * 0.595;
+        g.push(K.beam(0.5, 0.93, 0.22, 1.29, 0.07, 0.03, x, P.body)); // A
+        g.push(K.beam(-0.34, 0.93, -0.34, 1.29, 0.08, 0.03, x, P.body)); // B
+        g.push(K.beam(-1.36, 0.93, -1.29, 1.29, 0.12, 0.03, x, P.body)); // C
+      }
+      A.body(K.taper(merge(g), (y) => 1 - 0.13 * G.clamp((y - 0.93) / 0.38, 0, 1)));
+      A.body(K.box(1.06, 0.05, 1.6, 0, 1.33, -0.54, P.roof));
+      for (const sx of [-1, 1]) A.body(K.box(0.03, 0.03, 1.62, sx * 0.525, 1.3, -0.54, P.roof)); // drip rails
+      for (const sx of [-1, 1]) {
+        const xs = sx * 0.672;
+        // seams, door handle, hinges
+        A.body(K.box(0.01, 0.6, 0.012, xs, 0.6, 0.47, shade(P.body, 0.55)));
+        A.body(K.box(0.01, 0.6, 0.012, xs, 0.6, -0.4, shade(P.body, 0.55)));
+        A.body(K.box(0.02, 0.025, 0.1, sx * 0.678, 0.78, -0.3, CHROME));
+        A.body(K.box(0.03, 0.05, 0.05, sx * 0.68, 0.76, 0.46, CHROME));
+        A.body(K.box(0.03, 0.05, 0.05, sx * 0.68, 0.42, 0.46, CHROME));
+        A.body(K.box(0.03, 0.03, 1.36, sx * 0.665, 0.24, 0, shade(P.body, 0.7))); // sill seam
+        // wing mirrors on stalks
+        A.body(K.box(0.02, 0.09, 0.02, sx * 0.56, 0.96, 1.0, CHROME));
+        A.body(K.box(0.09, 0.05, 0.03, sx * 0.58, 1.02, 1.0, CHROME));
+        // headlamp pods, bezels and lenses
+        A.body(K.disc(0.11, 0.12, sx * 0.44, 0.72, 1.47, P.body, 14));
+        A.body(K.disc(0.1, 0.03, sx * 0.44, 0.72, 1.535, CHROME, 14));
+        A.lamp(K.disc(0.085, 0.03, sx * 0.44, 0.72, 1.55, 0xfff7da, 14));
+        A.body(K.box(0.08, 0.05, 0.03, sx * 0.44, 0.52, 1.555, 0xf39a2b)); // indicators
+        // rally spot lamps in front of the grille
+        A.body(K.disc(0.105, 0.1, sx * 0.21, 0.58, 1.63, BLACK, 14));
+        A.lamp(K.disc(0.088, 0.03, sx * 0.21, 0.58, 1.685, 0xfff1b0, 14));
+        // over-riders, tail lamps, bonnet straps
+        A.body(K.box(0.04, 0.14, 0.05, sx * 0.3, 0.38, 1.61, CHROME));
+        A.body(K.box(0.04, 0.14, 0.05, sx * 0.3, 0.38, -1.61, CHROME));
+        A.tail(K.box(0.09, 0.2, 0.04, sx * 0.53, 0.62, -1.555, 0xffffff));
+        A.body(K.slab(0.05, 0.015, 0.34, -0.19, sx * 0.24, 0.905, 1.22, BLACK));
+        A.body(K.box(0.05, 0.12, 0.015, sx * 0.24, 0.79, 1.5, BLACK));
+      }
+      // grille with chrome surround and slats
+      A.body(K.box(0.92, 0.3, 0.02, 0, 0.56, 1.548, CHROME));
+      A.body(K.box(0.84, 0.24, 0.02, 0, 0.56, 1.558, DARK));
+      for (const y of [0.49, 0.56, 0.63]) A.body(K.box(0.84, 0.014, 0.02, 0, y, 1.568, CHROME));
+      // bumpers, exhaust
+      A.body(K.box(1.2, 0.06, 0.07, 0, 0.33, 1.6, CHROME));
+      A.body(K.box(1.2, 0.06, 0.07, 0, 0.33, -1.6, CHROME));
+      A.body(K.disc(0.03, 0.16, -0.34, 0.22, -1.58, 0x55585d, 8));
+      A.number(0.677, 0.6, 0.03, 0.42);
+    },
+
+    // mid-engined Group B hatch: boxy flared arches, side intakes, roof wing
+    p205(A, P) {
+      const lower = K.taper(K.extrude([[-1.82, 0.34], [-1.86, 0.5], [-1.84, 0.9], [-1.76, 0.94], [0.55, 0.92], [1.5, 0.78], [1.8, 0.7], [1.86, 0.52], [1.82, 0.34]], 1.48, 0.06),
+        (y, z) => (z > 1.45 ? 1 - 0.12 * ((z - 1.45) / 0.47) ** 2 : 1) * (z < -1.6 ? 1 - 0.06 * ((-1.6 - z) / 0.32) ** 2 : 1) * (y > 0.82 ? 1 - 0.05 * (y - 0.82) / 0.18 : 1));
+      A.body(painted(lower, P.body));
+      const g = [painted(K.extrude([[-1.74, 0.95], [-1.42, 1.31], [-0.12, 1.33], [0.56, 0.95]], 1.36, 0.04), GLASS)];
+      for (const sx of [-1, 1]) {
+        const x = sx * 0.735;
+        g.push(K.beam(0.57, 0.95, -0.1, 1.33, 0.08, 0.03, x, P.body)); // A
+        g.push(K.beam(-0.44, 0.95, -0.44, 1.33, 0.1, 0.03, x, BLACK)); // B
+        g.push(K.beam(-1.62, 0.95, -1.36, 1.32, 0.34, 0.03, x, P.body)); // wide C pillar
+      }
+      A.body(K.taper(merge(g), (y) => 1 - 0.14 * G.clamp((y - 0.95) / 0.4, 0, 1)));
+      A.body(K.box(1.26, 0.05, 1.32, 0, 1.36, -0.77, P.body));
+      // rear wing on the tailgate
+      A.body(K.slab(1.4, 0.05, 0.36, -0.12, 0, 1.4, -1.58, BLACK));
+      for (const sx of [-1, 1]) A.body(K.box(0.04, 0.12, 0.34, sx * 0.68, 1.36, -1.58, BLACK));
+      // boxy flared arches in body colour
+      for (const z of [1.25, -1.29]) {
+        for (const sx of [-1, 1]) {
+          A.body(K.arch(0.345, 0.46, 0.15, sx * 0.795, 0.33, z, P.body));
+          A.body(K.box(0.15, 0.12, 0.98, sx * 0.795, 0.74, z, P.body));
+          A.body(K.arch(0.33, 0.345, 0.14, sx * 0.79, 0.33, z, DARK));
+          A.body(K.box(0.32, 0.26, 0.03, sx * 0.72, 0.24, z - 0.5, BLACK)); // mud flaps
+        }
+      }
+      for (const sx of [-1, 1]) {
+        const xs = sx * 0.805;
+        A.body(K.box(0.015, 0.56, 0.012, xs, 0.64, 0.5, shade(P.body, 0.6))); // door shut lines
+        A.body(K.box(0.015, 0.56, 0.012, xs, 0.64, -0.42, shade(P.body, 0.6)));
+        A.body(K.box(0.03, 0.26, 0.3, sx * 0.8, 0.72, -0.62, DARK)); // engine air intakes
+        for (const y of [0.64, 0.72, 0.8]) A.body(K.box(0.04, 0.02, 0.3, sx * 0.805, y, -0.62, shade(P.body, 0.8)));
+        A.body(K.box(0.07, 0.07, 0.15, sx * 0.79, 1.03, 0.45, BLACK)); // mirrors
+        // three stripes rising toward the back of the door
+        [P.accent, P.accent3 || P.accent, P.accent2].forEach((c, k) => A.body(K.beam(0.76, 0.37 + k * 0.088, -0.42, 0.5 + k * 0.088, 0.074, 0.012, sx * 0.808, c)));
+        A.lamp(K.box(0.36, 0.12, 0.04, sx * 0.5, 0.66, 1.885, 0xfff7da));
+        A.lamp(K.disc(0.07, 0.04, sx * 0.6, 0.44, 1.925, 0xfff1b0, 12));
+        A.tail(K.box(0.3, 0.18, 0.04, sx * 0.52, 0.8, -1.92, 0xffffff));
+      }
+      A.body(K.box(0.42, 0.08, 0.03, 0, 0.66, 1.88, DARK)); // grille slot
+      A.body(K.box(0.84, 0.13, 0.04, 0, 0.44, 1.915, DARK)); // bumper intake
+      A.body(K.box(1.52, 0.03, 0.14, 0, 0.33, 1.86, BLACK)); // splitter
+      for (const sx of [-1, 1]) A.body(K.slab(0.3, 0.014, 0.24, -0.146, sx * 0.33, 0.895, 1.15, DARK)); // bonnet vents
+      A.body(K.box(1.58, 0.16, 0.08, 0, 0.42, -1.93, BLACK));
+      A.body(K.disc(0.045, 0.14, -0.48, 0.36, -1.95, 0x55585d, 8));
+      // bonnet and roof stripes
+      A.body(K.slab(0.12, 0.012, 0.98, -0.146, 0.1, 0.918, 1.04, P.accent2));
+      A.body(K.slab(0.12, 0.012, 0.98, -0.146, -0.1, 0.918, 1.04, P.accent));
+      A.number(0.81, 0.77, 0.02, 0.32);
+    },
+
+    // original mid-engined wedge with louvres, scoops and a big wing
+    fulmine(A, P) {
+      const lower = K.taper(K.extrude([[-1.9, 0.33], [-1.94, 0.55], [-1.92, 0.82], [-1.86, 0.88], [-0.6, 0.88], [0.6, 0.86], [1.7, 0.6], [1.92, 0.5], [1.94, 0.4], [1.86, 0.33]], 1.66, 0.07),
+        (y, z) => (z > 1.3 ? 1 - 0.16 * ((z - 1.3) / 0.71) ** 2 : 1) * (z < -1.7 ? 1 - 0.05 * ((-1.7 - z) / 0.31) ** 2 : 1) * (y > 0.8 ? 1 - 0.05 * (y - 0.8) / 0.15 : 1));
+      A.body(painted(lower, P.body));
+      const g = [painted(K.extrude([[-0.66, 0.9], [-0.45, 1.14], [0.0, 1.17], [0.66, 0.88]], 1.24, 0.04), GLASS)];
+      for (const sx of [-1, 1]) {
+        const x = sx * 0.665;
+        g.push(K.beam(0.68, 0.88, 0.02, 1.17, 0.07, 0.03, x, P.body)); // A
+      }
+      A.body(K.taper(merge(g), (y) => 1 - 0.18 * G.clamp((y - 0.9) / 0.3, 0, 1)));
+      A.body(K.box(1.0, 0.04, 0.52, 0, 1.2, -0.22, P.body));
+      // fastback engine cover from the roof down to the tail, with louvres
+      A.body(painted(K.taper(K.extrude([[-1.86, 0.88], [-0.5, 1.16], [-0.3, 0.9], [-0.5, 0.88]], 1.38, 0.03), (y) => 1 - 0.16 * G.clamp((y - 0.9) / 0.29, 0, 1)), P.body));
+      const ang = Math.atan2(0.28, 1.36), on = (t, up) => [-1.86 + t * 1.36, 0.88 + t * 0.28 + 0.03 + up];
+      { const [z, y] = on(0.46, 0.008); A.body(K.slab(1.02, 0.02, 0.98, ang, 0, y, z, DARK)); }
+      for (let k = 0; k < 8; k++) {
+        const [z, y] = on(0.14 + k * 0.092, 0.03);
+        A.body(K.slab(1.02, 0.02, 0.05, ang, 0, y, z, shade(P.body, 0.8)));
+      }
+      // wing on pylons
+      A.body(K.slab(1.78, 0.05, 0.42, 0.06, 0, 1.3, -1.74, P.wing || P.body));
+      for (const sx of [-1, 1]) {
+        A.body(K.box(0.03, 0.24, 0.5, sx * 0.9, 1.25, -1.74, P.accent2));
+        A.body(K.box(0.05, 0.34, 0.14, sx * 0.44, 1.1, -1.74, P.accent2));
+      }
+      // wide arches with dark wells
+      for (const z of [1.22, -1.23]) {
+        for (const sx of [-1, 1]) {
+          A.body(K.arch(0.345, 0.44, 0.15, sx * 0.9, 0.33, z, P.body));
+          A.body(K.arch(0.33, 0.345, 0.14, sx * 0.895, 0.33, z, DARK));
+        }
+      }
+      for (const sx of [-1, 1]) {
+        const xs = sx * 0.905;
+        A.body(K.box(0.015, 0.5, 0.012, xs, 0.62, 0.62, shade(P.body, 0.6)));
+        A.body(K.box(0.015, 0.5, 0.012, xs, 0.62, -0.38, shade(P.body, 0.6)));
+        A.body(K.box(0.04, 0.3, 0.3, sx * 0.9, 0.62, -0.6, DARK)); // side scoops
+        A.body(K.box(0.02, 0.07, 2.2, sx * 0.91, 0.39, 0, P.accent2)); // sill
+        // pinstripes along the shoulder, dipping with the nose
+        A.body(K.box(0.014, 0.04, 2.3, sx * 0.906, 0.81, -0.58, P.accent));
+        A.body(K.box(0.014, 0.02, 2.3, sx * 0.906, 0.76, -0.58, P.accent));
+        A.body(K.beam(0.57, 0.81, 1.6, 0.6, 0.04, 0.014, sx * 0.9, P.accent));
+        A.body(K.beam(0.57, 0.76, 1.58, 0.555, 0.02, 0.014, sx * 0.9, P.accent));
+        A.body(K.box(0.07, 0.07, 0.15, sx * 0.86, 0.96, 0.45, BLACK)); // mirrors
+        A.body(K.slab(0.32, 0.015, 0.3, -0.233, sx * 0.3, 0.82, 1.1, DARK)); // bonnet vents
+        // pop-up-free headlamps on the nose slope, four spots in the intake
+        A.lamp(K.slab(0.36, 0.03, 0.2, -0.43, sx * 0.56, 0.64, 1.78, 0xfff7da));
+        A.body(K.disc(0.085, 0.08, sx * 0.24, 0.5, 1.98, BLACK, 12));
+        A.body(K.disc(0.085, 0.08, sx * 0.6, 0.5, 1.96, BLACK, 12));
+        A.lamp(K.disc(0.07, 0.03, sx * 0.24, 0.5, 2.025, 0xfff1b0, 12));
+        A.lamp(K.disc(0.07, 0.03, sx * 0.6, 0.5, 2.005, 0xfff1b0, 12));
+        // twin round tail lamps each side, exhausts
+        A.tail(K.disc(0.075, 0.04, sx * 0.46, 0.7, -2.0, 0xffffff, 12));
+        A.tail(K.disc(0.075, 0.04, sx * 0.7, 0.7, -1.99, 0xffffff, 12));
+        A.body(K.disc(0.05, 0.14, sx * 0.2, 0.42, -2.02, 0x55585d, 10));
+      }
+      A.body(K.box(1.34, 0.11, 0.04, 0, 0.43, 1.995, DARK)); // nose intake
+      A.body(K.box(1.76, 0.03, 0.18, 0, 0.33, 1.95, BLACK)); // splitter
+      A.body(K.box(1.0, 0.16, 0.02, 0, 0.55, -2.0, DARK)); // rear grille
+      A.body(K.box(1.64, 0.12, 0.08, 0, 0.38, -1.97, BLACK)); // diffuser
+      // bonnet stripes
+      A.body(K.slab(0.1, 0.012, 1.1, -0.233, 0.09, 0.79, 1.12, P.accent));
+      A.body(K.slab(0.1, 0.012, 1.1, -0.233, -0.09, 0.79, 1.12, P.accent));
+      A.number(0.91, 0.6, 0.12, 0.36);
+    },
+  };
+
+  // wheels: tyre, rim and spokes, by style
+  function wheelGeometry(spec, P, ghost) {
+    const { r } = spec;
+    const tw = spec.w || 0.26;
+    const rimR = r * 0.62, rimCol = ghost ? 0xffffff : (P.rim || spec.rim || 0xe9e9e9);
+    const parts = [
+      painted(new THREE.CylinderGeometry(r, r, tw, 16).rotateZ(Math.PI / 2), 0x1a1a1c),
+      painted(new THREE.CylinderGeometry(rimR, rimR, tw + 0.01, 12).rotateZ(Math.PI / 2), rimCol),
+    ];
+    const n = spec.spokes || 2;
+    for (let k = 0; k < n; k++) {
+      parts.push(painted(new THREE.BoxGeometry(tw + 0.02, rimR * 0.18, rimR * 1.9).rotateX((k * Math.PI) / n), ghost ? 0xffffff : (P.spoke || spec.spokeCol || 0x9a9a9a)));
+    }
+    parts.push(painted(new THREE.CylinderGeometry(rimR * 0.28, rimR * 0.28, tw + 0.03, 8).rotateZ(Math.PI / 2), spec.hubCol || 0x5a5d62));
+    return merge(parts);
+  }
+
+  // car: an entry of G.CARS; paint: one of its paints; ghost: transparent replay car
+  G.buildCar = function (car, paint, ghost) {
+    const P = paint || car.paints[0];
     const root = new THREE.Group();
     const body = new THREE.Group();
     root.add(body);
     const mats = [];
     const mat = (o) => { const m = ghost ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false }) : new THREE.MeshLambertMaterial(o); mats.push(m); return m; };
 
-    const extrude = (pts, depth, bevel) => {
-      const sh = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
-      const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
-      g.rotateY(-Math.PI / 2);
-      g.translate(depth / 2, 0, 0);
-      return g;
-    };
-    const paint = (g, col) => painted(g, col);
-    const lower = extrude([[-2.0, 0.3], [-2.06, 0.62], [-1.98, 0.98], [1.0, 1.0], [1.9, 0.84], [2.04, 0.58], [1.98, 0.3]], 1.7, 0.07);
-    const roof = new THREE.BoxGeometry(1.52, 0.07, 1.64).translate(0, 1.47, -0.66);
-    const spoiler = new THREE.BoxGeometry(1.62, 0.06, 0.36).translate(0, 1.48, -1.86);
-    const arches = [];
-    for (const [x, z] of [[0.86, 1.28], [-0.86, 1.28], [0.86, -1.27], [-0.86, -1.27]]) {
-      arches.push(new THREE.BoxGeometry(0.16, 0.2, 0.95).translate(x, 0.74, z));
-    }
-    const paintGeo = merge([paint(lower, L.body), paint(roof, L.body), paint(spoiler, L.accent2), ...arches.map((g) => paint(g, L.body))]);
-    body.add(new THREE.Mesh(paintGeo, mat({ vertexColors: true })));
-
-    // glasshouse
-    const glass = extrude([[-1.92, 0.97], [-1.5, 1.4], [0.22, 1.42], [1.04, 0.97]], 1.5, 0.05);
-    body.add(new THREE.Mesh(paint(glass, 0x1b2733), mat({ vertexColors: true })));
-
-    // livery stripes, bumpers, flaps, lamps
-    const parts = [];
-    for (const sx of [-1, 1]) {
-      parts.push(paint(new THREE.BoxGeometry(0.02, 0.16, 3.7).translate(sx * 0.93, 0.7, 0), L.accent));
-      parts.push(paint(new THREE.BoxGeometry(0.02, 0.06, 3.7).translate(sx * 0.93, 0.56, 0), L.accent2));
-      parts.push(paint(new THREE.BoxGeometry(0.06, 0.06, 0.16).translate(sx * 0.95, 1.08, 0.78), 0x15171a)); // mirrors
-      parts.push(paint(new THREE.BoxGeometry(0.34, 0.32, 0.03).translate(sx * 0.68, 0.3, -1.66), 0x15171a)); // mud flaps
-      parts.push(paint(new THREE.BoxGeometry(0.34, 0.32, 0.03).translate(sx * 0.68, 0.3, 0.9), 0x15171a));
-    }
-    parts.push(paint(new THREE.BoxGeometry(1.84, 0.16, 0.18).translate(0, 0.38, 2.04), 0x22252a)); // front bumper
-    parts.push(paint(new THREE.BoxGeometry(1.84, 0.16, 0.16).translate(0, 0.38, -2.04), 0x22252a));
-    parts.push(paint(new THREE.BoxGeometry(1.2, 0.05, 1.1).translate(0, 1.02, 1.42), L.accent)); // bonnet stripe
-    parts.push(paint(new THREE.BoxGeometry(0.4, 0.05, 1.6).translate(0, 1.47, -0.66), L.accent));
-    parts.push(paint(new THREE.BoxGeometry(1.0, 0.18, 0.04).translate(0, 0.66, 2.1), 0x101215)); // grille
-    for (const sx of [-1, 1]) parts.push(paint(new THREE.BoxGeometry(0.06, 0.18, 0.06).translate(sx * 0.6, 1.36, -1.86), 0x15171a));
-    body.add(new THREE.Mesh(merge(parts), mat({ vertexColors: true })));
-
-    const lamps = [];
-    for (const sx of [-1, 1]) {
-      lamps.push(paint(new THREE.BoxGeometry(0.36, 0.13, 0.08).translate(sx * 0.6, 0.76, 2.05), 0xfff7da));
-      // auxiliary spot lamps on the bumper
-      lamps.push(paint(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateX(Math.PI / 2).translate(sx * 0.62, 0.56, 2.15), 0xfff1b0));
-      lamps.push(paint(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateX(Math.PI / 2).translate(sx * 0.22, 0.56, 2.15), 0xfff1b0));
-    }
+    const bodyGeos = [], lampGeos = [], tailGeos = [], numbers = [];
+    BUILDERS[car.id]({
+      body: (g) => bodyGeos.push(g),
+      lamp: (g) => lampGeos.push(g),
+      tail: (g) => tailGeos.push(g),
+      number: (x, y, z, s) => numbers.push([x, y, z, s]),
+    }, P);
+    body.add(new THREE.Mesh(merge(bodyGeos), mat({ vertexColors: true })));
     const lampMat = ghost ? mat({}) : new THREE.MeshBasicMaterial({ vertexColors: true });
     if (!ghost) mats.push(lampMat);
-    body.add(new THREE.Mesh(merge(lamps), lampMat));
-    const tail = merge([-1, 1].map((sx) => paint(new THREE.BoxGeometry(0.38, 0.14, 0.06).translate(sx * 0.6, 0.8, -2.1), 0xffffff)));
+    body.add(new THREE.Mesh(merge(lampGeos), lampMat));
     const tailMat = ghost ? mat({}) : new THREE.MeshBasicMaterial({ color: 0x7a1010 });
     if (!ghost) mats.push(tailMat);
-    body.add(new THREE.Mesh(tail, tailMat));
+    body.add(new THREE.Mesh(merge(tailGeos), tailMat));
 
     // door numbers
     if (!ghost) {
-      const nt = numberTexture(7, L);
-      const nm = new THREE.MeshLambertMaterial({ map: nt });
+      const nt = numberTexture(car.num, P);
+      const nm = new THREE.MeshLambertMaterial({ map: nt, emissiveMap: nt, emissive: 0x5a5a5a, alphaTest: 0.5 });
       mats.push(nm);
-      for (const sx of [-1, 1]) {
-        const p = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), nm);
-        p.position.set(sx * 0.945, 0.74, 0.25); p.rotation.y = (sx * Math.PI) / 2;
-        body.add(p);
+      for (const [x, y, z, s] of numbers) {
+        for (const sx of [-1, 1]) {
+          const p = new THREE.Mesh(new THREE.PlaneGeometry(s, s), nm);
+          p.position.set(sx * x, y, z); p.rotation.y = (sx * Math.PI) / 2;
+          body.add(p);
+        }
       }
     }
 
     // wheels
-    const tyreGeo = painted(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 14).rotateZ(Math.PI / 2), 0x1a1a1c);
-    const rimGeo = painted(new THREE.CylinderGeometry(0.21, 0.21, 0.27, 10).rotateZ(Math.PI / 2), ghost ? 0xffffff : 0xe9e9e9);
-    const spokeGeo = painted(new THREE.BoxGeometry(0.28, 0.05, 0.4), 0x9a9a9a);
-    const wheelGeo = merge([tyreGeo, rimGeo, spokeGeo]);
+    const W = car.wheel;
     const wheelMat = mat({ vertexColors: true });
+    const wheelGeo = wheelGeometry(W, P, ghost);
     const wheels = [], pivots = [];
-    for (const [x, z] of [[0.8, 1.28], [-0.8, 1.28], [0.8, -1.27], [-0.8, -1.27]]) {
+    for (const [x, z] of [[W.x, W.zf], [-W.x, W.zf], [W.x, W.zr], [-W.x, W.zr]]) {
       const pivot = new THREE.Group();
-      pivot.position.set(x, 0.34, z);
+      pivot.position.set(x, W.r, z);
       const w = new THREE.Mesh(wheelGeo, wheelMat);
       pivot.add(w);
       root.add(pivot);
@@ -656,12 +880,12 @@ var PR = typeof PR !== 'undefined' ? PR : {};
         gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
         g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
       }));
-      shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }));
+      shadow = new THREE.Mesh(new THREE.PlaneGeometry(car.shadow[0], car.shadow[1]).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }));
       shadow.renderOrder = 1;
     }
 
     return {
-      root, body, wheels, pivots, shadow, tailMat, livery: L,
+      root, body, wheels, pivots, shadow, tailMat, car, paint: P,
       dispose() {
         root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
         mats.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
