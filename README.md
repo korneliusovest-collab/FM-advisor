@@ -5,6 +5,8 @@ It recommends transfer targets that are realistic for your club's reputation and
 
 For the long term, it shows your squad depth on a depth chart and goes through your U19 and U21 players to show who can become a first-team starter. It also builds a squad plan: who to keep and develop, which contracts to renew, who takes over from your older starters, who to sell, and which prospects to buy. Past the middle of the season, it plans for promotion or relegation by comparing your squad with the league you are closest to joining.
 
+It also has a sporting director mode: you run transfers, contracts, the academy and the backroom staff, and the head coach you hire picks the team and the tactics. It rates your head coach and reads how he wants to play, shortlists coaches your club can get, recruits for his style and keeps your to-do list for the window, with the steps to set the role up in FM27.
+
 It keeps running while you play: every time the game saves, the report updates by itself. It respects the game's scouting, so players you haven't scouted appear as stars, just like in the game. Only scouted players show exact numbers. It only reads your saves and never changes them.
 
 The report is a set of clear pages with an overview, pitches, rating bars and player cards, in your club's colours. It installs from a single file that finds Football Manager by itself, on any Windows 10 or 11 PC, and nothing else needs installing.

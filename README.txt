@@ -15,9 +15,10 @@ CONTENTS
    9. Scouting your next opponents             (fixtures.txt)
   10. Club colours
   11. Switching to another save
-  12. Options
-  13. Where your files are
-  14. Problems and questions
+  12. Sporting director mode
+  13. Options
+  14. Where your files are
+  15. Problems and questions
 
 
 ----------------------------------------------------------------------------------------------------------
@@ -81,8 +82,9 @@ INSTALL ON WINDOWS
   Sending it to another computer: email services (Gmail, Outlook) block .cmd files, also inside a zip.
   Share it with a link instead (Google Drive, OneDrive, Dropbox) or copy it with a USB stick.
 
-  You get an "FM Advisor" icon on the desktop and an "FM Advisor" folder in the Start menu with:
+  You get "FM Advisor" and "FM Advisor - Sporting Director" icons on the desktop and an "FM Advisor" folder in the Start menu with:
      FM Advisor                         start the advisor
+     FM Advisor - Sporting Director     start it in sporting director mode (chapter 12)
      FM Advisor - choose another save   pick another save or save folder
      FM Advisor - user guide            this file
      FM Advisor - open folder           where your settings, tactics and fixtures are kept
@@ -106,11 +108,12 @@ INSTALL ON A MAC
      or use Go > Go to Folder and type ~/Library.)
   4. Answer Y to start it straight away.
 
-  On the Desktop you get "FM Advisor.command" (start the advisor) and "FM Advisor - choose another
-  save.command". The report opens in your default browser (Safari, Chrome...). Everything else works
+  On the Desktop you get "FM Advisor.command" (start the advisor), "FM Advisor - Sporting
+  Director.command" (chapter 12) and "FM Advisor - choose another save.command". The report
+  opens in your default browser (Safari, Chrome...). Everything else works
   as on Windows; where this guide says ".bat", use the ".command" file of the same name.
   To uninstall: double-click "Uninstall FM Advisor.command" in the FM Advisor folder, then delete the
-  two Desktop launchers.
+  three Desktop launchers.
 
 UPDATE
   Run a newer installer ("FM Advisor Setup.cmd" on Windows, "FM Advisor Setup (Mac).zip" on a Mac)
@@ -365,7 +368,7 @@ FM Advisor folder shows a complete example. The format:
     (or restart the advisor).
   - Without a section the tactic is still used, with approximate roles.
   - The report plans for your FIRST tactic. Choose another with the option -UseTactic 2 (or part of its
-    name), see chapter 12.
+    name), see chapter 13.
 
 
 ----------------------------------------------------------------------------------------------------------
@@ -405,7 +408,62 @@ fixtures, club and colours.
 
 
 ----------------------------------------------------------------------------------------------------------
-12. OPTIONS
+12. SPORTING DIRECTOR MODE
+----------------------------------------------------------------------------------------------------------
+Play FM27 as your club's sporting director instead of its manager. You run transfers, loans, contracts,
+the academy and the backroom staff, and you hire and fire the head coach. The head coach picks the team,
+sets the tactics, runs training and takes the matches.
+
+START IT
+  Desktop > "FM Advisor - Sporting Director" (or "Start FM Advisor (sporting director).bat", on a Mac the
+  .command file of the same name). It is the normal advisor with -SportingDirector added.
+
+SET THE ROLE UP IN THE GAME (once)
+  FM27 has no scripting for mods, so the role is built from the game's own tools:
+  1. The head coach is your Assistant Manager. On paper you stay the manager. Keep the one you have or
+     hire one from the shortlist on the Sporting director page (Staff > Recruitment).
+  2. Staff > Responsibilities: give the Assistant Manager training (team and individual), match
+     preparation, team talks, the pre- and post-match press conferences, friendlies and the reserve and
+     youth matches.
+  3. Keep transfers, contracts (first team and youth), releasing players and hiring and firing staff for
+     yourself. Scouting can go to your chief scout.
+  4. Before every match go on holiday (FM menu > Holiday) until the day after it, with "Use current
+     tactics" and "Use current match selection" unticked and without letting the assistant make transfer
+     or contract decisions. The coach then picks his own XI and tactic. Work on transfers, contracts and
+     staff between matches.
+  5. Don't pick the team or change the tactic yourself, or you are the coach again.
+  6. The board still judges results and can sack you (the manager on paper). Replace a failing coach in
+     time, as a real director would.
+
+WHAT CHANGES IN THE REPORT
+  - A new first page, "Sporting director":
+      your head coach: his coaching rating (Tactical Knowledge counts most, then Tactical, Man
+        Management, Motivating, Authority, Adaptability, Working With Youngsters), how he wants to play
+        (from his hidden tactical tendencies in the save: attacking intent, pressing, tempo, directness,
+        width, defensive line, rotation...), how well your squad suits that style, and a verdict:
+        Keep him / Under review / Replace him
+      a head coach shortlist: coaches a club of your reputation can get, with their style
+      your to-do list: signings, renewals, sales, loans and staff to hire
+      how to set the role up (the steps above)
+  - Transfer suggestions get a "Your head coach's style" tab: targets for a tactic in the coach's style,
+    next to targets for the club's current tactic.
+  - The tactic, opponent scouting, training, tactical familiarity and match engine pages are left out:
+    they are the coach's job.
+
+WHO IS THE HEAD COACH
+  Your best Assistant Manager (by the rating above). To pick another one, add -HeadCoach and part of his
+  name to the powershell line of the launcher, e.g.  -SportingDirector -HeadCoach "Rushfeldt"
+
+WHEN THE SAVE DOESN'T HAVE THE STAFF
+  The save only holds full attributes for your own club's staff (and sometimes not even those), so
+  coaches at other clubs can't be rated from it. Add them from the game: Staff > Staff Search, filter on
+  Assistant Managers / managers, pick a view with the coaching and mental attributes, press Ctrl+P, choose
+  "Web Page" and save it as coaches.html in the exports folder inside FM Advisor. Do the same on your own
+  Staff screen as mystaff.html if your head coach isn't found. The next update uses them.
+
+
+----------------------------------------------------------------------------------------------------------
+13. OPTIONS
 ----------------------------------------------------------------------------------------------------------
 Options change how the advisor works. To use one every time, open "Start FM Advisor.bat" in the FM Advisor
 folder with Notepad and add it at the end of the powershell line, before %*. Example:
@@ -432,11 +490,13 @@ folder with Notepad and add it at the end of the powershell line, before %*. Exa
   -Once                      build the report once and stop (no watching)
   -NoBrowser                 don't open the browser
   -PollSeconds 10            how often to check for a new save (default 5 seconds)
+  -SportingDirector          sporting director mode (chapter 12)
+  -HeadCoach "name"          sporting director mode: who your head coach is (default: your best Assistant Manager)
   -Exports                   old mode: read Ctrl+P web-page exports from the exports folder instead of a save
 
 
 ----------------------------------------------------------------------------------------------------------
-13. WHERE YOUR FILES ARE
+14. WHERE YOUR FILES ARE
 ----------------------------------------------------------------------------------------------------------
 In the FM Advisor folder (default Documents\FM Advisor):
 
@@ -452,7 +512,7 @@ folder of the first computer, so it asks again if that folder doesn't exist ther
 
 
 ----------------------------------------------------------------------------------------------------------
-14. PROBLEMS AND QUESTIONS
+15. PROBLEMS AND QUESTIONS
 ----------------------------------------------------------------------------------------------------------
 "No save folder found"
   Press B and browse to the folder with your .fm files (Documents\Sports Interactive\Football Manager 27
