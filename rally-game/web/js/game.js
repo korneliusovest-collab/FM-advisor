@@ -27,10 +27,10 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
   // Target times per car from the test driver (node tools/sim.js cars); medals are measured against these.
   const PAR = {
-    hatch: { granberget: 131.4, isjon: 131.6, kuusijarvi: 112, makikyla: 112.6, vinya: 116.9, oliveres: 122.1, ergrouge: 130.9, oasis: 124.5 },
-    mini: { granberget: 134.2, isjon: 134, kuusijarvi: 116.4, makikyla: 116.8, vinya: 121.6, oliveres: 126.6, ergrouge: 136.3, oasis: 128.1 },
-    p205: { granberget: 126.7, isjon: 126.7, kuusijarvi: 107.7, makikyla: 108.4, vinya: 113.6, oliveres: 119, ergrouge: 125.8, oasis: 120.2 },
-    fulmine: { granberget: 131, isjon: 131.3, kuusijarvi: 110.7, makikyla: 111.7, vinya: 112, oliveres: 117.2, ergrouge: 129.5, oasis: 123.7 },
+    hatch: { granberget: 131.5, isjon: 131.7, kuusijarvi: 112.1, makikyla: 112.7, vinya: 117.1, oliveres: 122.2, ergrouge: 131.3, oasis: 124.7 },
+    mini: { granberget: 134.1, isjon: 134.1, kuusijarvi: 116.4, makikyla: 116.8, vinya: 121.7, oliveres: 126.7, ergrouge: 136.5, oasis: 128.1 },
+    p205: { granberget: 126.6, isjon: 126.7, kuusijarvi: 107.6, makikyla: 108.3, vinya: 113.7, oliveres: 119, ergrouge: 126.3, oasis: 120.1 },
+    fulmine: { granberget: 131, isjon: 131.4, kuusijarvi: 110.9, makikyla: 113.4, vinya: 112.4, oliveres: 117.4, ergrouge: 130.1, oasis: 123.6 },
   };
   const par = (id) => (PAR[CAR.id] || PAR.hatch)[id];
   const MEDALS = [['Gold', 1.04, '#f2c230'], ['Silver', 1.15, '#c9ced6'], ['Bronze', 1.3, '#c27a45']];
@@ -411,7 +411,9 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       vis.bYV += ((0 - vis.bY) * 160 - vis.bYV * 12) * dt; vis.bY += vis.bYV * dt;
     }
     const m = carM;
-    m.root.position.set(car.x, car.y + 0.02, car.z);
+    // suspension travel: the body rides up and down, the wheels stay on the ground
+    const travel = car.air ? 0 : clamp(car.susp || 0, -0.12, 0.1);
+    m.root.position.set(car.x, (car.air ? car.y : car.y - (car.susp || 0) + travel) + 0.02, car.z);
     m.root.rotation.set(vis.pitch, car.h, vis.roll, 'YXZ');
     m.body.rotation.set(vis.bPitch, 0, vis.bRoll);
     m.body.position.y = vis.bY;
@@ -422,7 +424,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     m.wheels[2].rotation.x = m.wheels[3].rotation.x = vis.spinR;
     const steerVis = clamp(-car.steer * 0.5 * (1 - 0.55 * clamp(car.speed / 35, 0, 1)) - (car.speed > 4 ? car.beta * 0.7 : 0), -0.6, 0.6);
     m.pivots[0].rotation.y = m.pivots[1].rotation.y = steerVis;
-    for (let i = 0; i < 4; i++) m.pivots[i].position.y = wr + (car.air ? -0.08 : 0);
+    for (let i = 0; i < 4; i++) m.pivots[i].position.y = wr + (car.air ? -0.08 : -travel);
     if (m.tailMat) m.tailMat.color.setHex(car.brake > 0 ? 0xff2a2a : 0x6a0c0c);
     if (m.shadow) {
       const gy = T.ground(car.x, car.z);

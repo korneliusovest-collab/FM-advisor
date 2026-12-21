@@ -48,6 +48,11 @@ The models are low-poly likenesses with no badges or sponsor logos. The Mini and
 | Camera | 📷 (chase, far, bonnet) | C |
 | Pause | ❚❚ or Android back | P / Esc |
 
+### Handling
+
+- **Handbrake turns.** Pull the handbrake to swing the tail out. When you get back on the gas, the car drives off the way its nose is pointing. It does not snap back to the line it was on before.
+- **Suspension.** The car rides on springs. It goes light over crests and bumps, and at speed it leaves the ground. Dips press it down and give a little extra grip. Loose stages also have smaller bumps between the marked crests, and in fast sections these give short hops.
+
 The pace notes follow the usual rally scale. Each corner gets a number from 1 (tightest) to 6 (nearly flat). There are also hairpins, square corners, *long*, *into*/*and* for linked corners, distances, crests and jumps. Medal times (gold, silver, bronze) are set against a reference driver.
 
 ## Project layout

@@ -121,13 +121,13 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     {
       id: 'ergrouge', rally: 'sahara', name: 'Erg Rouge', place: 'Dune piste', surface: 'sand', off: 'softsand', theme: 'dakar',
       seed: 5531, length: 3200, dir0: 0.5, hills: 14, hillScale: 420, maxGrade: 0.09, dunes: 10,
-      gradeW: [0.01, 0.02, 0.06, 0.15, 0.25, 0.27, 0.24], straight: [100, 240], crests: 9, jump: 1.15,
+      gradeW: [0.01, 0.02, 0.06, 0.15, 0.25, 0.27, 0.24], straight: [100, 240], crests: 9, jump: 1.0,
       blurb: 'A sand piste threading between red dunes. Huge speed, huge air. Follow the markers.',
     },
     {
       id: 'oasis', rally: 'sahara', name: "Piste de l'Oasis", place: 'Desert piste', surface: 'sand', off: 'softsand', theme: 'dakar',
       seed: 8362, length: 3000, dir0: -0.2, hills: 12, hillScale: 400, maxGrade: 0.09, dunes: 7,
-      gradeW: [0.03, 0.04, 0.09, 0.17, 0.25, 0.23, 0.19], straight: [90, 220], crests: 7, jump: 1.15,
+      gradeW: [0.03, 0.04, 0.09, 0.17, 0.25, 0.23, 0.19], straight: [90, 220], crests: 7, jump: 1.0,
       lakes: 1, lakeR: [16, 24],
       blurb: 'Rocky desert piste past a palm oasis. Wide open, but the soft sand bites.',
     },
@@ -352,9 +352,51 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       const c = Math.round(lerp(f.i0, f.i1, R(0.35, 0.6)));
       // keep the flight on the straight: shorter run-out, smaller jump
       const runOut = s[Math.min(f.i1, n - 1)] - s[c];
-      const hgt = R(0.9, 2.1) * def.jump * clamp(runOut / 75, 0.55, 1), w = R(9, 14);
+      const h0 = R(0.9, 2.1) * def.jump * clamp(runOut / 75, 0.55, 1), w = R(9, 14);
+      // the suspension adds its own pop at take-off, so the big ones are scaled back
+      const hgt = h0 > 1.1 ? 1.1 + (h0 - 1.1) * 0.6 : h0;
       bumps.push({ i: c, s: s[c], h: hgt, w });
       for (let i = 0; i < n; i++) { const u = (s[i] - s[c]) / w; if (u > -4 && u < 4) py[i] += hgt * Math.exp(-u * u); }
+    }
+    // small bumps between the crests: short hops at speed on the loose stages,
+    // gentle undulations on tarmac. Own RNG so the rest of the stage is unchanged.
+    const ripples = [];
+    const rough = def.rough != null ? def.rough : ({ sweden: 0.75, finland: 1, spain: 0.3, dakar: 0.9 })[def.theme] || 0.6;
+    if (rough > 0) {
+      const rb = mulberry32((def.seed * 31 + 7) >>> 0), RB = (a, b) => a + (b - a) * rb();
+      const hk = new Float64Array(n); // how sharply the road bends here (1/m)
+      for (let i = 3; i < n - 3; i++) {
+        const h1 = Math.atan2(px[i] - px[i - 3], pz[i] - pz[i - 3]), h2 = Math.atan2(px[i + 3] - px[i], pz[i + 3] - pz[i]);
+        hk[i] = Math.abs(wrap(h2 - h1)) / Math.max(1, (s[i + 3] - s[i - 3]) / 2);
+      }
+      const clear = (sv) => !bumps.some((b) => sv > b.s - b.w * 2 - 12 && sv < b.s + 65);
+      const bend = (c) => { let k = 0; for (let j = Math.max(0, c - 14); j <= Math.min(n - 1, c + 14); j++) k = Math.max(k, hk[j]); return k; };
+      const add = (sv, h, w) => {
+        let c = Math.round(sv / (s[n - 1] / (n - 1)));
+        c = clamp(c, 0, n - 1);
+        ripples.push({ i: c, s: s[c], h, w });
+        for (let i = Math.max(0, c - Math.ceil(w * 4)); i < Math.min(n, c + Math.ceil(w * 4)); i++) { const u = (s[i] - s[c]) / w; py[i] += h * Math.exp(-u * u); }
+      };
+      const loose = rough >= 0.5;
+      for (let sv = 90; ; ) {
+        sv += RB(30, 80) / Math.sqrt(rough);
+        if (sv > s[n - 1] - 70) break;
+        const c = clamp(Math.round(sv / (s[n - 1] / (n - 1))), 0, n - 1);
+        const bk = bend(c);
+        if (!clear(sv) || bk > 1 / 45) continue;
+        // full size on the straights, small in the bends so they unsettle rather than launch
+        const hScale = (0.55 + 0.45 * rough) * clamp(1.4 - bk * 170, 0.35, 1);
+        // now and then a short run of two or three (whoops)
+        const count = loose && rb() < 0.3 ? 2 + Math.floor(rb() * 2) : 1;
+        let sv2 = sv;
+        for (let k = 0; k < count; k++) {
+          if (sv2 > s[n - 1] - 70 || !clear(sv2)) break;
+          const w = loose ? RB(4, 6.5) : RB(6, 10);
+          add(sv2, RB(0.14, 0.32) * hScale * (k ? 0.85 : 1), w);
+          sv2 += RB(9, 13);
+        }
+        sv = sv2;
+      }
     }
     const slope = new Float32Array(n), curv = new Float32Array(n);
     for (let i = 1; i < n - 1; i++) {
@@ -376,7 +418,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     }
 
     const T = {
-      def, n, px, pz, py, s, tx, tz, slope, curv, feats, bumps, terrainH, noise, lakes,
+      def, n, px, pz, py, s, tx, tz, slope, curv, feats, bumps, ripples, terrainH, noise, lakes,
       length: s[n - 1], bounds: { minX, maxX, minZ, maxZ },
       surface: G.SURF[def.surface], offSurface: G.SURF[def.off],
     };
@@ -504,7 +546,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     }
     for (const b of T.bumps) {
       if (b.s > T.finishS) continue;
-      const jump = b.h > 1.55;
+      const jump = b.h > 1.37;
       notes.push({ s: b.s - b.w * 1.2, sEnd: b.s + b.w, kind: jump ? 'jump' : 'crest', text: jump ? 'jump' : 'over crest', short: jump ? 'JMP' : 'CR', mods: [], link: '' });
     }
     notes.sort((a, b) => a.s - b.s);

@@ -60,6 +60,7 @@ function drive(T, opts = {}) {
       // no braking while flying: a crest before the corner eats braking distance
       let airLoss = 0;
       for (const b of T.bumps) if (b.s > sNow && b.s < T.s[j]) airLoss += Math.min(30, car.speed * 0.45);
+      if (T.ripples) for (const b of T.ripples) if (b.h > 0.16 && b.s > sNow && b.s < T.s[j]) airLoss += car.speed * 0.15;
       const dist = Math.max(0, T.s[j] - sNow - 4 - airLoss);
       vt = Math.min(vt, Math.sqrt(vc * vc + 2 * mu * 9.81 * 0.8 * dist));
     }

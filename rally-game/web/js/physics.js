@@ -6,6 +6,17 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   'use strict';
   const g = 9.81;
   const { clamp } = G;
+  // slide tuning
+  const STRAIGHTEN = 0.9; // how hard the rear tyres turn the nose back toward the path
+  const SLIDE_EXTRA = 0.12; // extra drift angle allowed past each car's `slide` before leaning against it
+  const LEAN = 5; // how hard drift angles past the limit are leaned against
+  const HB_LIM = 1.45; // drift angle the handbrake can reach (about 83 degrees)
+  const HB_GRIP = 0.72; // side grip left on the handbrake
+  // suspension, per unit mass: about 1.5 Hz, fairly soft damping, like a rally car
+  const SPRING_K = 100, SPRING_C = 10;
+  const DROOP = 0.13; // the body can rise this far before the wheels leave the ground
+  const SPRING_TOUCH = 0.1; // wheels touch down again below this
+  const BUMP_STOP = -0.3;
   const BASE = { pow: 1, top: 1, trac: 1, grip: 1, loose: 1, rot: 1, pwr: 0, slide: 0.42, resp: 1, circle: 0.3, wb: 2.55, hit: [1.15, 0.95] };
   // upper speed of each gear (m/s), for engine note and gauge only
   const GEARS = [0, 13, 21, 29, 37, 45, 70];
@@ -35,6 +46,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       this.surf = T.surface; this.onRoad = true; this.e = 0;
       this.impact = 0; this.landing = 0; this.wheelspin = 0;
       this.aLong = 0; this.aLat = 0;
+      this.slideLim = 0;
+      this.gy = null; this.yb = null; this.load = 1; this.susp = 0;
     }
 
     step(dt, inp) {
@@ -50,7 +63,9 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       else surf = T.offSurface;
       this.onRoad = e <= 0.3;
       this.surf = surf;
-      let mu = surf.mu * (e > 0 && e < shoulder ? 0.86 : 1);
+      // grip follows the load on the tyres: light over crests, planted in dips
+      const loadK = clamp(0.7 + 0.3 * (this.load == null ? 1 : this.load), 0.7, 1.08);
+      let mu = surf.mu * (e > 0 && e < shoulder ? 0.86 : 1) * loadK;
       const muLat = mu * P.grip * (surf.loose ? P.loose : 1);
       // Swedish snowbanks: soft walls that shove the car back toward the road and
       // scrub speed, so a driver can lean on them through a corner
@@ -118,23 +133,34 @@ var PR = typeof PR !== 'undefined' ? PR : {};
         const wMax = (muLat * g * 1.12) / sp + allow;
         const wKin = (Math.abs(vf) * Math.tan(0.6)) / P.wb;
         let target = -inp.steer * Math.min(wKin, wMax) * (vf < -0.3 ? -1 : 1);
-        // keep slides catchable: the rear tyres straighten the car, and big
-        // drift angles get leaned against hard (less so on the handbrake)
+        // keep slides catchable: the rear tyres ease the nose back toward the path,
+        // gently, so a slide ends mostly by the path swinging round to the nose
+        // (that is what throttle out of a handbrake turn does). Only very big drift
+        // angles get leaned against, to stop easy spins.
+        // After the handbrake the drift limit starts at the angle the car is at and
+        // only closes as the slide comes round: it never shoves the nose back toward
+        // the old line, but it still stops the slide growing into a spin.
+        const normLim = P.slide + SLIDE_EXTRA;
+        this.slideLim = hb ? HB_LIM : Math.max(normLim, Math.min(this.slideLim || normLim, Math.abs(beta) + 0.04));
         if (v > 3 && vf > -1) {
           const k = clamp(v / 10, 0, 1);
-          if (!hb) target -= beta * 1.1 * k;
-          const lim = hb ? 1.1 : P.slide;
-          if (Math.abs(beta) > lim) target -= Math.sign(beta) * (Math.abs(beta) - lim) * 7 * k;
+          const afterHb = this.slideLim > normLim + 0.02;
+          if (!hb) target -= beta * STRAIGHTEN * (afterHb ? 0.35 : 1) * k;
+          if (Math.abs(beta) > this.slideLim) target -= Math.sign(beta) * (Math.abs(beta) - this.slideLim) * LEAN * k;
         }
         const rate = (hb ? 10 : 8) * mu * P.resp;
         this.w += (target - this.w) * (1 - Math.exp(-rate * dt));
 
         // --- lateral grip with friction circle ---
-        let latMax = muLat * g * (hb ? 0.45 : 1.12);
-        // power costs cornering grip, less so when all four wheels share it
-        if (surf.loose && thr > 0) latMax *= 1 - 0.1 * (P.circle / 0.3) * thr * clamp(v / 25, 0, 1);
+        // on the handbrake the locked rears still scrub sideways, so the car sheds speed
+        let latMax = muLat * g * (hb ? HB_GRIP : 1.12);
+        // power costs cornering grip, less so when all four wheels share it. Once the
+        // car is well sideways the tyres are sliding anyway and the drive helps pull
+        // the path round to the nose, so the penalty fades out.
+        const gripSlide = 1 - clamp((Math.abs(beta) - 0.15) / 0.45, 0, 1);
+        if (surf.loose && thr > 0) latMax *= 1 - 0.1 * (P.circle / 0.3) * thr * clamp(v / 25, 0, 1) * gripSlide;
         const used = clamp(Math.abs(aLong) / (mu * g * 1.1 * Math.max(1, P.trac)), 0, 1);
-        latMax *= 1 - P.circle * used * used;
+        latMax *= 1 - P.circle * used * used * gripSlide;
         const want = -vl * 16;
         const aLat = clamp(want, -latMax, latMax);
         if (Math.abs(aLat * dt) >= Math.abs(vl)) vl = 0; else vl += aLat * dt;
@@ -156,32 +182,49 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       this.x += this.vx * dt;
       this.z += this.vz * dt;
 
-      // --- vertical: follow the road, fly off crests ---
+      // --- vertical: a sprung body over the ground ---
+      // Dips compress the springs (more grip), crests unload them (the car goes
+      // light), and when the ground falls away faster than the springs can push
+      // the car down after it, the wheels leave the ground.
       T.nearest(this.x, this.z, q);
       const ground = q.ok ? T.groundFrom(q.d, q.roadY, T.terrainH(this.x, this.z)) : T.terrainH(this.x, this.z);
-      const along = q.ok ? this.vx * q.tx + this.vz * q.tz : 0;
-      if (!this.air) {
-        const nearRoad = q.ok && q.d < G.HW + 1.5;
-        if (nearRoad && along * along * q.curv < -g && Math.abs(along) > 10) {
-          this.air = true; this.airTime = 0;
-          this.vy = along * q.slope;
-          this.y += this.vy * dt;
-        } else {
-          const prevY = this.y;
-          this.y = ground;
-          this.vy = nearRoad ? along * q.slope : (this.y - prevY) / dt;
-        }
-      } else {
+      // The springs ride the road's long profile (crests, bumps, dips). The cross
+      // shape of the road edge (ditches, Swedish banks) is followed directly, so
+      // sliding sideways out of a ditch doesn't throw the car into the air.
+      const eNow = q.ok ? q.d - G.HW : 99;
+      const off = q.ok ? (ground - q.roadY) * (1 - G.smooth(4, 10, eNow)) : 0;
+      const base = ground - off;
+      const gv = this.gy == null ? 0 : (base - this.gy) / dt; // how fast the ground under the car rises
+      this.gy = base;
+      if (this.air) {
         this.airTime += dt;
         this.vy -= g * dt;
         this.y += this.vy * dt;
-        if (this.y <= ground) {
-          const gv = q.ok ? along * q.slope : 0;
+        if (this.y - ground <= SPRING_TOUCH) {
           this.landing = Math.max(0, gv - this.vy);
-          this.y = ground; this.air = false; this.vy = gv;
+          this.air = false;
+          this.yb = this.y - off;
           if (this.landing > 6) { const k = 1 - Math.min(0.12, (this.landing - 6) * 0.015); this.vx *= k; this.vz *= k; }
         }
+      } else {
+        if (this.yb == null) this.yb = this.y - off;
+        const sus = this.yb - base; // body height over its rest position (+ = springs extended)
+        const f = Math.max(0, g - SPRING_K * sus - SPRING_C * (this.vy - gv));
+        this.load = f / g;
+        this.vy += (f - g) * dt;
+        this.yb += this.vy * dt;
+        const s2 = this.yb - base;
+        if (s2 < BUMP_STOP) {
+          // bottomed out: the body moves with the ground
+          this.yb = base + BUMP_STOP;
+          if (this.vy < gv) this.vy = gv;
+        } else if (s2 > DROOP) {
+          this.air = true; this.airTime = 0; this.load = 0;
+        }
+        this.y = this.yb + off;
       }
+      if (this.air) this.load = 0;
+      this.susp = this.air ? this.y - ground : this.yb - base;
 
       // --- obstacles: two circles along the car ---
       for (const off of [P.hit[0], -P.hit[0]]) {
