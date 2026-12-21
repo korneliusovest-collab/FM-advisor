@@ -1,0 +1,37 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.pacenote.rally'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.pacenote.rally'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signed with the local debug key so the APK can be sideloaded.
+            // Use your own keystore before publishing to Google Play.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    // The game itself lives in ../../web and is shipped as app assets.
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../web']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
