@@ -1,6 +1,6 @@
 // Headless checks: builds every stage and lets a simple bot drive it.
 // Usage: node tools/sim.js                 (all stages, base car)
-//        node tools/sim.js pinewood        (one stage, verbose)
+//        node tools/sim.js granberget      (one stage, verbose)
 //        node tools/sim.js all mini        (all stages in one car)
 //        node tools/sim.js cars            (every car on every stage: times table)
 const fs = require('fs');
@@ -32,7 +32,7 @@ function drive(T, opts = {}) {
     const q = car.q;
     const sNow = q.ok ? q.s : progress;
     // pure pursuit with a lookahead that grows with speed
-    const look = 5 + car.speed * 0.42;
+    const look = 5 + car.speed * 0.42 + Math.max(0, car.speed - 28) * (opts.look2 != null ? opts.look2 : 0.5);
     const i = T.indexAtS(Math.min(T.length - 1, sNow + look));
     const dx = T.px[i] - car.x, dz = T.pz[i] - car.z;
     // aim the direction of travel (not the nose) at the target, like a driver in a slide
@@ -67,7 +67,8 @@ function drive(T, opts = {}) {
     if (car.speed > vt + 0.5) { throttle = 0; brake = PR.clamp((car.speed - vt) / 1.5, 0.5, 1); }
     else if (car.speed > vt - 1) throttle = 0.3;
     // ease off when the car is already sideways, like a driver would
-    if (throttle === 1 && Math.abs(car.beta) > 0.35) throttle = 0.5;
+    const liftAt = opts.lift || 0.35;
+    if (throttle === 1 && Math.abs(car.beta) > liftAt) throttle = 0.5;
     const handbrake = opts.hb && kap[i0 + 5] > 1 / 13 && car.speed > 8;
     car.step(dt, { steer, throttle, brake, handbrake });
     t += dt;
@@ -98,9 +99,8 @@ function accelTest(T, spec) {
 
 const only = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2] : null;
 if (only === 'cars') {
-  // Each car's target time = the base car's target × how much faster or slower the
-  // bot is in that car (at k 0.9, or 0.8 if either run left the road).
-  const BASE_PAR = { pinewood: 114.3, frostline: 124.0, redmesa: 118.6, valley: 107.4 };
+  // The base car's target is its bot time at k 0.9. Each other car's target = that ×
+  // how much faster or slower the bot is in that car (at k 0.9, or 0.8 if either run left the road).
   const stages = PR.STAGES.map((def) => PR.buildStage(def));
   const runs = {};
   for (const c of PR.CARS) {
@@ -117,7 +117,9 @@ if (only === 'cars') {
     stages.forEach((T, i) => {
       const b = runs.hatch[i], r = runs[c.id][i];
       const k = b[1].offroad < 2 && r[1].offroad < 2 ? 1 : 0;
-      par[c.id][T.def.id] = +(BASE_PAR[T.def.id] * (r[k].time / b[k].time)).toFixed(1);
+      // base: the base car at k 0.9, or its k 0.8 time scaled by the usual 0.8 -> 0.9 gain if 0.9 left the road
+      const base = b[1].offroad < 2 ? b[1].time : b[0].time * 0.96;
+      par[c.id][T.def.id] = +(base * (r[k].time / b[k].time)).toFixed(1);
     });
   }
   console.log('\nPAR = ' + JSON.stringify(par));

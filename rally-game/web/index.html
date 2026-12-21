@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Pacenote Rally</title>
-<meta name="claude:search" content="A 3D rally racing game for phones and browsers: drive four point-to-point special stages on gravel, snow, desert and tarmac against the clock while a co-driver reads pace notes aloud. Pick one of four low-poly rally cars (a club hatchback, a classic 1960s Mini, a four-wheel-drive Group B 205 T16 and a red mid-engined Group B coupé), each with its own handling and paint schemes, then steer with touch buttons or the keyboard as it slides, jumps crests and kicks up dust; beat your ghost car and earn gold, silver or bronze. Arcade time-trial racing in the spirit of classic rally games.">
+<meta name="claude:search" content="A 3D rally racing game for phones and browsers: drive eight point-to-point special stages in four rallies (Swedish snow and ice between snowbanks and frozen lakes, Finnish forest gravel with big jumps and lakes, Spanish mountain tarmac through vineyards and olive groves, and Dakar-style sand pistes past dunes, camels and an oasis) against the clock while a co-driver reads pace notes aloud. Pick one of four low-poly rally cars (a club hatchback, a classic 1960s Mini, a four-wheel-drive Group B 205 T16 and a red mid-engined Group B coupé), each with its own handling and paint schemes, then steer with touch buttons or the keyboard as it slides, jumps crests and kicks up dust; beat your ghost car and earn gold, silver or bronze. Arcade time-trial racing in the spirit of classic rally games.">
 <meta name="theme-color" content="#121316">
 <style>
 @font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2");font-weight:800;font-style:italic;font-display:swap}
@@ -33,10 +33,23 @@ button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}
 .menu-l{display:flex;flex-direction:column;gap:10px;min-height:0}
 .logo{margin:0;font:var(--disp);font-size:clamp(38px,7.2vw,64px);line-height:.95;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .logo span{display:block;font-size:.42em;letter-spacing:.02em;color:rgba(255,255,255,.85);margin-top:4px}
-.stages{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;overflow:auto;touch-action:pan-y;padding:2px}
+.stages{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:2px}
 .stage{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:10px;text-align:left;
   padding:9px 10px;border-radius:6px;background:var(--paper);color:var(--ink);min-height:44px}
-.stage .sw{grid-row:1/4;width:30px;border-radius:4px;background:linear-gradient(var(--sky) 0 55%,var(--gnd) 55%)}
+.stage .sw{grid-row:1/4;width:30px;border-radius:4px;background:linear-gradient(90deg,transparent 38%,var(--rd) 38% 62%,transparent 62%) 0 55%/100% 45% no-repeat,linear-gradient(var(--sky) 0 55%,var(--gnd) 55%)}
+.rallies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rally{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;align-items:center;text-align:left;
+  padding:6px 8px;border-radius:6px;background:rgba(12,13,15,.62);color:#fff;min-height:44px}
+.rally .flag{grid-row:1/3;width:24px;height:16px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.rally .rn{font:var(--disp);font-size:18px;line-height:1}
+.rally .rm{font-size:12px;color:#b9bbc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.rally .rm .dot{width:9px;height:9px;margin:0 2px 0 0}
+.rally.sel{background:var(--paper);color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}
+.rally.sel .rm{color:var(--mute)}
+.r-sweden .flag{background:linear-gradient(90deg,transparent 31%,#fecc02 31% 44%,transparent 44%),linear-gradient(transparent 40%,#fecc02 40% 60%,transparent 60%),#006aa7}
+.r-finland .flag{background:linear-gradient(90deg,transparent 28%,#002f6c 28% 44%,transparent 44%),linear-gradient(transparent 38%,#002f6c 38% 62%,transparent 62%),#fff}
+.r-spain .flag{background:linear-gradient(#aa151b 25%,#f1bf00 25% 75%,#aa151b 75%)}
+.r-sahara .flag{background:radial-gradient(circle at 70% 32%,#fff3c4 0 16%,transparent 18%),linear-gradient(170deg,#e8b67e 55%,#c9874c 55% 70%,#e1a463 70%)}
 .stage .nm{font:var(--disp);font-size:21px;line-height:1}
 .stage .meta{font-size:14px;color:var(--mute)}
 .stage .bt{font-size:15px;display:flex;align-items:center;gap:6px}
@@ -69,6 +82,9 @@ body.portrait #menu{grid-template-columns:minmax(0,1fr);align-content:start;back
 body.portrait .menu-r{justify-self:stretch;max-width:none}
 body.portrait .hint-rot{display:block}
 body.portrait .car-blurb{display:none}
+body.portrait .rally{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;row-gap:4px;padding:6px 4px}
+body.portrait .rally .flag{grid-row:auto}
+body.portrait .rally .rm{display:none}
 
 /* ---------- panels (settings, pause, results) ---------- */
 .modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,9,11,.55);padding:16px;z-index:5}
@@ -162,7 +178,7 @@ body.portrait .note{left:12px;transform:none}
 .loading{position:fixed;inset:0;display:grid;place-items:center;background:#121316;font:var(--disp);font-size:30px;z-index:9}
 @media (prefers-reduced-motion:reduce){.msg,.delta{transition:none}}
 @media (max-height:420px){
-  .logo{font-size:44px}.stage{padding:6px 8px}.stage .nm{font-size:19px}.stage .meta,.stage .bt{font-size:13px}
+  .logo{font-size:44px}.rally{padding:4px 6px;min-height:40px}.rally .rn{font-size:16px}.stage{padding:6px 8px}.stage .nm{font-size:19px}.stage .meta,.stage .bt{font-size:13px}
   .stage-info{padding:8px 12px}.stage-info h2{font-size:24px}.stage-info p{font-size:14px;margin:2px 0 4px}
   .car-blurb{display:none}.car-id h2{font-size:24px}.garage{gap:4px;padding:6px 10px 8px}
   #btnStart{min-height:50px;font-size:24px}
@@ -174,7 +190,8 @@ body.portrait .note{left:12px;transform:none}
 
 <section id="menu" class="hidden">
   <div class="menu-l">
-    <h1 class="logo">Pacenote Rally<span>Four special stages. One co-driver. Beat the clock.</span></h1>
+    <h1 class="logo">Pacenote Rally<span>Four rallies. Eight stages. One co-driver.</span></h1>
+    <div id="rallies" class="rallies" role="tablist" aria-label="Rally"></div>
     <div id="stages" class="stages"></div>
     <div id="stageInfo" class="stage-info"></div>
     <p class="hint-rot">Turn your phone sideways for the best view.</p>

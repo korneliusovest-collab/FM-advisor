@@ -5,34 +5,42 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   const THREE = window.THREE;
   const HW = G.HW;
 
+  // houses: [walls, roof, trim] for the two house styles
   const THEMES = {
-    forest: {
-      skyTop: 0x5d93cc, skyHor: 0xd9e5e6, fog: 0xc8d8d8, fogNear: 55, fogFar: 330,
+    sweden: {
+      skyTop: 0x6b93c9, skyHor: 0xf1d9c6, fog: 0xdfe5ee, fogNear: 50, fogFar: 320,
+      sun: 0xffd6a8, sunI: 2.3, sunDir: [0.75, 0.28, 0.45], hemiSky: 0xdde8ff, hemiGround: 0x9aa6b8, hemiI: 1.85,
+      ground: [0xf4f7fb, 0xe1e8f2], verge: 0xffffff, rock: 0x6c727c, patch: 0xd3dde9,
+      road: [0xdfe5ec, 0xaab7c6, 0xf6f9fc], mount: 0x93a8c2, mount2: 0xc8d5e4, treeline: 0x2d4436,
+      foliage: [0x203d2d, 0x294a37], trunk: 0x4d3b30, leaf: [0x2c4a3c, 0x36574a], twig: 0x7d6f6c,
+      water: 0xd5e3ee, ice: true, shore: 0xf4f7fb,
+      houses: [[0x93291d, 0xf3f6fa, 0xf4f1ea], [0x7d2418, 0xf3f6fa, 0xf4f1ea]],
+    },
+    finland: {
+      skyTop: 0x4f8fd6, skyHor: 0xdce9f0, fog: 0xc8d9dc, fogNear: 55, fogFar: 330,
       sun: 0xfff0d2, sunI: 2.4, sunDir: [-0.45, 0.75, 0.35], hemiSky: 0xd8e8ff, hemiGround: 0x5a6a40, hemiI: 1.6,
-      ground: [0x4a7a30, 0x62893a], verge: 0x8c7552, rock: 0x7d776c,
-      road: [0xa58c69, 0x86704f, 0xc4b195], mount: 0x6d8b8c, mount2: 0x87a3a3,
-      foliage: [0x2c5a30, 0x36663a], trunk: 0x5b4332, leaf: [0x4c8a38, 0x5e9a3f],
+      ground: [0x4c6a2c, 0x6b7a3a], verge: 0xb8a276, rock: 0x8e8c86, patch: 0x9aa476,
+      road: [0xcdb68e, 0xa8916b, 0xe2cfaa], mount: 0x2f4d3a, mount2: 0x6a8b88, treeline: 0x24402e,
+      foliage: [0x1f4429, 0x295234], pine: [0x37602f, 0x44703a], trunk: 0x8f573a, leaf: [0x6fa443, 0x83b44e],
+      water: 0x3a6a8c, shore: 0xc9b58a,
+      houses: [[0x9b2f22, 0x3a3c40, 0xf2efe6], [0xd9b24c, 0x6a3426, 0xf2efe6]],
     },
-    snow: {
-      skyTop: 0x7aa7d8, skyHor: 0xeef2f6, fog: 0xe2e9f0, fogNear: 45, fogFar: 300,
-      sun: 0xfff6ea, sunI: 2.1, sunDir: [0.5, 0.55, 0.4], hemiSky: 0xe6f0ff, hemiGround: 0x9aa6b4, hemiI: 1.8,
-      ground: [0xf4f7fb, 0xe2e9f2], verge: 0xffffff, rock: 0x6c727c,
-      road: [0xd9e1ea, 0xa6b4c4, 0xf4f8fc], mount: 0xa3b5c9, mount2: 0xc8d5e3,
-      foliage: [0x2c4a3c, 0x36574a], trunk: 0x4d3b30, leaf: [0x2c4a3c, 0x36574a],
+    spain: {
+      skyTop: 0x3c7ccc, skyHor: 0xe4e6de, fog: 0xd9dccf, fogNear: 70, fogFar: 360,
+      sun: 0xfff0d0, sunI: 2.6, sunDir: [-0.35, 0.78, -0.4], hemiSky: 0xe0ecff, hemiGround: 0x6f6a40, hemiI: 1.55,
+      ground: [0xa58a52, 0x7f8040], verge: 0x9c6a45, rock: 0xbab3a3, patch: 0x5a6a30,
+      road: [0x414348, 0x35373b, 0x57595e], mount: 0x8a7967, mount2: 0xb1a491,
+      foliage: [0x7f8c5c, 0x909e68], cypress: 0x26422a, umbrella: [0x2f5a2c, 0x3a6833], trunk: 0x5b4332, leaf: [0x4e6a33, 0x5c7a3c],
+      vine: [0x5c7f2e, 0x6f8f36],
+      houses: [[0xcbb89c, 0xb65a35, 0x6a4a32], [0xefe9dc, 0xb35634, 0x3f5f7a]],
     },
-    desert: {
-      skyTop: 0x4b84c0, skyHor: 0xf3d4ac, fog: 0xebcaa0, fogNear: 80, fogFar: 380,
-      sun: 0xffe2b8, sunI: 2.6, sunDir: [0.6, 0.6, -0.3], hemiSky: 0xffe9cf, hemiGround: 0x9a5a3a, hemiI: 1.5,
-      ground: [0xc8764c, 0xb9653f], verge: 0xd99d6c, rock: 0x9a4c33,
-      road: [0xdaa77a, 0xbd8a5e, 0xebc69c], mount: 0xb8613f, mount2: 0xd08a5e,
-      foliage: [0x5a7d3c, 0x4f7034], trunk: 0x5a7d3c, leaf: [0x5a7d3c, 0x4f7034],
-    },
-    tarmac: {
-      skyTop: 0x4c89cb, skyHor: 0xdde9ee, fog: 0xd2e1e6, fogNear: 65, fogFar: 340,
-      sun: 0xfff2d8, sunI: 2.5, sunDir: [-0.3, 0.8, -0.45], hemiSky: 0xdbeaff, hemiGround: 0x55703a, hemiI: 1.6,
-      ground: [0x5b8d3a, 0x6f9c45], verge: 0x7aa04c, rock: 0x8a8a84,
-      road: [0x46484d, 0x3a3c40, 0x5a5c61], mount: 0x7690a6, mount2: 0x9fb3c4,
-      foliage: [0x2f5a34, 0x3a6a3c], trunk: 0x5b4332, leaf: [0x3f7d34, 0x528f3d],
+    dakar: {
+      skyTop: 0x6c9bcb, skyHor: 0xf1d9b4, fog: 0xe9cfa5, fogNear: 90, fogFar: 380,
+      sun: 0xffe5bd, sunI: 2.7, sunDir: [0.55, 0.62, -0.35], hemiSky: 0xffecd2, hemiGround: 0xa86a3e, hemiI: 1.5,
+      ground: [0xe1a463, 0xd38f52], verge: 0xdca56c, rock: 0x7d523a, patch: 0xb98a5c,
+      road: [0xd9a874, 0xbb8a5a, 0xedc795], mount: 0xd69c5d, mount2: 0xe8b67e,
+      foliage: [0xa5975a, 0x8f8a4c], trunk: 0x6a4a30, leaf: [0x6a7a3a, 0x7a8a44], palm: [0x4a7a34, 0x5c8c3c],
+      water: 0x2e6c78, shore: 0x7d8a3c,
     },
   };
   G.THEMES = THEMES;
@@ -54,49 +62,81 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   }
   const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
+  // 128 x 512 px covers the full road width (9.2 m) and 14 m of length
   function roadTexture(theme, rnd) {
     const th = THEMES[theme];
     return tex(canvas(128, 512, (g, w, h) => {
       g.fillStyle = hex(th.road[0]); g.fillRect(0, 0, w, h);
-      const speck = (n, cols, size) => {
+      const speck = (n, cols, size, x0, x1) => {
         for (let i = 0; i < n; i++) {
           g.fillStyle = cols[Math.floor(rnd() * cols.length)];
           g.globalAlpha = 0.25 + rnd() * 0.5;
           const s = size * (0.5 + rnd());
-          g.fillRect(rnd() * w, rnd() * h, s, s);
+          g.fillRect((x0 != null ? x0 + rnd() * (x1 - x0) : rnd() * w), rnd() * h, s, s);
         }
         g.globalAlpha = 1;
       };
-      if (theme === 'tarmac') {
-        speck(5000, ['#2c2e31', '#55575c', '#3d3f43'], 1.6);
-        g.fillStyle = 'rgba(0,0,0,0.18)';
-        for (const u of [0.3, 0.7]) g.fillRect(u * w - 9, 0, 18, h);
-        g.fillStyle = '#ececec';
-        g.fillRect(0.045 * w, 0, 3, h); g.fillRect(0.955 * w - 3, 0, 3, h);
-        g.fillRect(0.5 * w - 1.5, 0, 3, h * 0.45);
-      } else {
-        const light = hex(th.road[2]), dark = hex(th.road[1]);
-        speck(3500, [light, dark, hex(th.road[0])], 2.4);
-        // wheel ruts
-        for (const u of [0.27, 0.73]) {
-          const gr = g.createLinearGradient(u * w - 16, 0, u * w + 16, 0);
-          gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, hex(th.road[1])); gr.addColorStop(1, 'rgba(0,0,0,0)');
-          g.globalAlpha = theme === 'snow' ? 0.75 : 0.6; g.fillStyle = gr; g.fillRect(u * w - 16, 0, 32, h);
+      const band = (u, half, col, alpha) => {
+        const gr = g.createLinearGradient(u * w - half, 0, u * w + half, 0);
+        gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.globalAlpha = alpha; g.fillStyle = gr; g.fillRect(u * w - half, 0, half * 2, h); g.globalAlpha = 1;
+      };
+      // a wandering line down the texture, ending where it started so it tiles
+      const track = (u, col, width, alpha, wob) => {
+        g.strokeStyle = col; g.lineWidth = width; g.globalAlpha = alpha;
+        const ph = rnd() * 6.28, k = 1 + Math.floor(rnd() * 2);
+        g.beginPath();
+        for (let y = 0; y <= h; y += 8) g.lineTo(u * w + Math.sin((y / h) * 6.283 * k + ph) * wob, y);
+        g.stroke(); g.globalAlpha = 1;
+      };
+      const light = hex(th.road[2]), dark = hex(th.road[1]);
+      if (theme === 'spain') {
+        speck(5200, ['#2b2d30', '#55575c', '#3d3f43', '#4a4c50'], 1.6);
+        // repaired patches and darker rubbered-in lines
+        for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(20,22,25,0.28)'; g.fillRect(rnd() * w * 0.7, rnd() * h, 18 + rnd() * 30, 30 + rnd() * 60); }
+        for (const u of [0.28, 0.72]) band(u, 10, 'rgba(10,10,12,0.7)', 0.45);
+        // grit swept onto the inside of the bends by cars cutting them
+        speck(300, ['#8a6a4c', '#9a7a58'], 2, 0, 10); speck(300, ['#8a6a4c', '#9a7a58'], 2, w - 10, w);
+        g.fillStyle = '#efefe9';
+        g.fillRect(0.05 * w, 0, 3, h); g.fillRect(0.95 * w - 3, 0, 3, h);
+        g.fillRect(0.5 * w - 1.5, 0, 3, h * 0.32);
+      } else if (theme === 'sweden') {
+        speck(2600, [light, '#ffffff', dark], 2.2);
+        // polished ice in the wheel tracks, stud scratches along them
+        for (const u of [0.27, 0.73]) { band(u, 17, hex(th.road[1]), 0.9); band(u, 8, '#8d9fb4', 0.55); }
+        g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1;
+        for (let i = 0; i < 70; i++) {
+          const x = (rnd() < 0.5 ? 0.27 : 0.73) * w + (rnd() - 0.5) * 26;
+          g.beginPath(); g.moveTo(x, rnd() * h); g.lineTo(x + (rnd() - 0.5) * 3, rnd() * h); g.stroke();
         }
+        // a dusting of gravel showing through the ice
+        speck(220, ['#6e6a66', '#857e76'], 1.5);
+        // loose snow piled up on the crown and at the edges
+        for (const [u, sp] of [[0.5, 22], [0.03, 10], [0.97, 10]]) speck(500, ['#ffffff', light], 3.2, u * w - sp, u * w + sp);
+      } else if (theme === 'dakar') {
+        speck(3000, [light, dark, hex(th.road[0])], 2.2);
+        // washboard ripples across the piste
+        g.fillStyle = dark;
+        for (let y = 0; y < h; y += 9) { g.globalAlpha = 0.12 + rnd() * 0.08; g.fillRect(0, y, w, 3); }
         g.globalAlpha = 1;
-        // loose stuff piled at the edges and the crown
+        // lots of wandering tyre tracks from the cars and trucks in front
+        for (let i = 0; i < 14; i++) track(0.12 + rnd() * 0.76, dark, 2 + rnd() * 3, 0.35 + rnd() * 0.25, 4 + rnd() * 10);
+        for (let i = 0; i < 8; i++) track(0.15 + rnd() * 0.7, light, 1.5, 0.4, 6);
+        speck(160, ['#6d4a34', '#8a6040'], 2.5);
+        for (const u of [0.02, 0.98]) speck(400, [light, dark], 3, u * w - 8, u * w + 8);
+      } else {
+        // Finnish gravel: light and sandy, two dark ruts and loose stones between them
+        speck(3600, [light, dark, hex(th.road[0])], 2.4);
+        for (const u of [0.27, 0.73]) band(u, 16, dark, 0.65);
         speck(900, [light], 3);
         for (const u of [0.02, 0.98, 0.5]) {
-          for (let i = 0; i < 260; i++) {
-            g.fillStyle = rnd() < 0.5 ? light : dark; g.globalAlpha = 0.5;
-            g.fillRect(u * w + (rnd() - 0.5) * 16, rnd() * h, 2 + rnd() * 3, 2 + rnd() * 3);
+          for (let i = 0; i < 300; i++) {
+            g.fillStyle = rnd() < 0.5 ? light : dark; g.globalAlpha = 0.55;
+            g.fillRect(u * w + (rnd() - 0.5) * 18, rnd() * h, 2 + rnd() * 3, 2 + rnd() * 3);
           }
         }
         g.globalAlpha = 1;
-        if (theme === 'snow') {
-          g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1;
-          for (let i = 0; i < 40; i++) { const x = rnd() * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (rnd() - 0.5) * 6, h); g.stroke(); }
-        }
+        speck(120, ['#7a746c', '#9a948a'], 3);
       }
     }), true);
   }
@@ -113,32 +153,44 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   function mountainTexture(theme, rnd) {
     const th = THEMES[theme];
     return tex(canvas(2048, 256, (g, w, h) => {
-      const layer = (col, base, amp, rough, alpha, flat) => {
-        g.fillStyle = col; g.globalAlpha = alpha;
+      // shape(u) gives the ridge height (in texture heights) around the band; it must wrap at u = 0/1
+      const layer = (col, base, amp, shape, trees) => {
+        const pts = 320, ys = [];
+        for (let i = 0; i <= pts; i++) ys.push(h * base - shape(i / pts) * h * amp);
+        g.fillStyle = col;
         g.beginPath(); g.moveTo(0, h);
-        const pts = 160, ph = [rnd() * 6, rnd() * 6, rnd() * 6];
-        let first = 0;
-        for (let i = 0; i <= pts; i++) {
-          const u = i / pts, a = u * Math.PI * 2;
-          let y = Math.sin(a * 3 + ph[0]) * 0.5 + Math.sin(a * 7 + ph[1]) * 0.3 + Math.sin(a * 17 + ph[2]) * 0.15 * rough;
-          if (flat) y = Math.round(y * 2.2) / 2.2; // mesa steps
-          if (i === 0) first = y;
-          if (i === pts) y = first;
-          g.lineTo(u * w, h * base - y * h * amp);
-        }
+        for (let i = 0; i <= pts; i++) g.lineTo((i / pts) * w, ys[i]);
         g.lineTo(w, h); g.closePath(); g.fill();
-        g.globalAlpha = 1;
+        if (trees) {
+          // spiky conifer tops along the ridge
+          g.fillStyle = trees.col;
+          for (let x = 0; x < w; x += trees.gap * (0.6 + rnd() * 0.8)) {
+            const y = ys[Math.round((x / w) * pts)] + 2, th2 = trees.h * (0.6 + rnd() * 0.7), hw = th2 * 0.28;
+            g.beginPath(); g.moveTo(x - hw, y + 4); g.lineTo(x, y - th2); g.lineTo(x + hw, y + 4); g.closePath(); g.fill();
+          }
+        }
+        return ys;
       };
-      const flat = theme === 'desert';
-      layer(hex(th.mount2), 0.66, 0.14, 1, 0.75, flat);
-      layer(hex(th.mount), 0.78, 0.12, 1.4, 0.9, flat);
-      if (theme === 'tarmac' || theme === 'snow') {
-        // snow caps
-        g.globalCompositeOperation = 'source-atop';
-        const gr = g.createLinearGradient(0, h * 0.35, 0, h * 0.62);
-        gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        g.fillStyle = gr; g.fillRect(0, 0, w, h * 0.62);
-        g.globalCompositeOperation = 'source-over';
+      const ph = () => rnd() * 6.283;
+      const p = [ph(), ph(), ph(), ph(), ph(), ph()];
+      const T2 = 6.283;
+      if (theme === 'dakar') {
+        // dunes: long smooth swells with sharp crests
+        const dune = (u, k, q) => { const s0 = Math.sin(u * T2 * k + q); return 1 - Math.abs(s0); };
+        layer(hex(th.mount2), 0.7, 0.13, (u) => 0.6 * dune(u, 5, p[0]) + 0.4 * dune(u, 11, p[1]));
+        layer(hex(th.mount), 0.8, 0.1, (u) => 0.55 * dune(u, 7, p[2]) + 0.45 * dune(u, 17, p[3]));
+      } else if (theme === 'spain') {
+        // rugged limestone sierras
+        const rough = (u, a, b) => Math.sin(u * T2 * 3 + a) * 0.5 + Math.sin(u * T2 * 7 + b) * 0.3 + Math.sin(u * T2 * 19 + a * 2) * 0.16 + Math.sin(u * T2 * 41 + b * 3) * 0.08;
+        layer(hex(th.mount2), 0.6, 0.22, (u) => rough(u, p[0], p[1]));
+        layer(hex(th.mount), 0.76, 0.14, (u) => rough(u, p[2], p[3]));
+        layer(hex(0x8f8a58), 0.86, 0.05, (u) => Math.sin(u * T2 * 9 + p[4]) * 0.5 + Math.sin(u * T2 * 23 + p[5]) * 0.3);
+      } else {
+        // Nordic: low rounded hills covered in forest (snowy fields between the trees in Sweden)
+        const roll = (u, a, b) => Math.sin(u * T2 * 3 + a) * 0.5 + Math.sin(u * T2 * 8 + b) * 0.3 + Math.sin(u * T2 * 15 + a) * 0.12;
+        const sw = theme === 'sweden';
+        layer(hex(th.mount2), 0.68, 0.1, (u) => roll(u, p[0], p[1]), { col: hex(sw ? 0x8396aa : th.mount2), gap: 5, h: 9 });
+        layer(hex(th.mount), 0.8, 0.07, (u) => roll(u, p[2], p[3]), { col: hex(th.treeline), gap: 4, h: 14 });
       }
       // haze toward the bottom
       const gr = g.createLinearGradient(0, h * 0.45, 0, h);
@@ -147,6 +199,25 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = 'source-over';
     }));
+  }
+
+  // frozen lake surface: blue-white ice with wind-blown snow streaks
+  function iceTexture(rnd) {
+    return tex(canvas(256, 256, (g, w, h) => {
+      g.fillStyle = '#cfe0ec'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 60; i++) {
+        g.fillStyle = rnd() < 0.7 ? 'rgba(255,255,255,0.55)' : 'rgba(150,180,205,0.35)';
+        const y = rnd() * h;
+        g.beginPath(); g.ellipse(rnd() * w, y, 20 + rnd() * 60, 2 + rnd() * 5, 0.3, 0, 6.283); g.fill();
+      }
+      g.strokeStyle = 'rgba(120,150,180,0.45)'; g.lineWidth = 1;
+      for (let i = 0; i < 14; i++) {
+        let x = rnd() * w, y = rnd() * h;
+        g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 5; k++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.5) * 50; g.lineTo(x, y); }
+        g.stroke();
+      }
+    }), true);
   }
 
   // ---- geometry helpers -----------------------------------------------------
@@ -181,51 +252,218 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     return out;
   }
 
-  function propGeometries(theme, rnd) {
+  // flat-shaded copy (cylinders and prisms otherwise get smoothed normals)
+  function flat(geo) {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.deleteAttribute('normal'); g.computeVertexNormals();
+    return g;
+  }
+  // a gable roof: triangular prism along z, eaves at y = 0
+  function gable(width, height, length) {
+    const g = new THREE.CylinderGeometry(1, 1, length, 3, 1).rotateX(-Math.PI / 2);
+    // apex now points up (+y) at radius 1, the eaves sit at y = -0.5
+    g.translate(0, 0.5, 0).scale(width / 1.732, height / 1.5, 1);
+    return flat(g);
+  }
+
+  // Only the prop types a stage uses are built. Each geometry stands on y = 0, faces +z.
+  function propGeometries(theme, rnd, types) {
     const th = THEMES[theme];
+    const P = (geo, col, jit) => painted(geo, col, jit, rnd);
+    const cyl = (r0, r1, hgt, seg) => new THREE.CylinderGeometry(r0, r1, hgt, seg || 6);
+    const ico = (r) => new THREE.IcosahedronGeometry(r, 0);
+    const snowy = theme === 'sweden';
+    const B = {
+      // spruce: narrow tiers, snow-laden in Sweden
+      0() {
+        const parts = [P(cyl(0.14, 0.24, 1.6).translate(0, 0.8, 0), th.trunk)];
+        const tiers = [[2.1, 1.2, 2.9], [1.65, 2.7, 2.6], [1.2, 4.1, 2.3], [0.75, 5.4, 2.0]];
+        tiers.forEach(([r, y, hgt], i) => {
+          parts.push(P(new THREE.ConeGeometry(r, hgt, 7).translate(0, y + hgt / 2, 0), th.foliage[i % 2], 0.12));
+          if (snowy) parts.push(P(new THREE.ConeGeometry(r * 0.78, hgt * 0.5, 7).translate(0, y + hgt * 0.62, 0), 0xf2f6fa, 0.05));
+        });
+        return parts;
+      },
+      1() {
+        return [
+          P(cyl(0.18, 0.26, 2.6).translate(0, 1.3, 0), th.trunk),
+          P(ico(2.3).scale(1, 0.9, 1).translate(0, 3.9, 0), th.leaf[0], 0.18),
+          P(ico(1.6).translate(0.9, 4.9, 0.3), th.leaf[1], 0.18),
+        ];
+      },
+      2() {
+        const parts = [P(new THREE.DodecahedronGeometry(1, 0).scale(1.2, 0.75, 1).translate(0, 0.35, 0), th.rock, 0.25)];
+        if (snowy) parts.push(P(new THREE.DodecahedronGeometry(0.95, 0).scale(1.15, 0.35, 0.95).translate(0, 0.82, 0), 0xf4f7fb, 0.04));
+        return parts;
+      },
+      // scots pine: tall bare orange trunk, canopy at the top
+      3() {
+        const c = th.pine || th.foliage;
+        return [
+          P(cyl(0.13, 0.24, 6.4).translate(0, 3.2, 0), th.trunk, 0.1),
+          P(cyl(0.05, 0.08, 1.6, 4).rotateZ(0.9).translate(0.6, 5.6, 0), th.trunk),
+          P(ico(1.6).scale(1.2, 0.6, 1.1).translate(0.2, 6.9, 0), c[0], 0.15),
+          P(ico(1.25).scale(1.2, 0.6, 1.1).translate(-0.7, 6.1, 0.4), c[1], 0.15),
+          P(ico(1.1).scale(1.2, 0.65, 1.1).translate(0.5, 7.8, -0.3), c[1], 0.15),
+        ];
+      },
+      4() {
+        return [
+          P(cyl(0.04, 0.04, 1.4, 5).translate(0, 0.7, 0), 0x222222),
+          P(cyl(0.045, 0.045, 0.6, 5).translate(0, 1.7, 0), 0xff6a1a),
+        ];
+      },
+      6() {
+        return [
+          P(cyl(0.2, 0.17, 0.85).translate(0, 0.43, 0), 0x2f3540),
+          P(cyl(0.25, 0.22, 0.7).translate(0, 1.2, 0), 0xffffff),
+          P(ico(0.15).translate(0, 1.72, 0), 0xe0b090),
+        ];
+      },
+      7() { return [P(cyl(0.7, 0.7, 1.3, 10).rotateZ(Math.PI / 2).translate(0, 0.7, 0), 0xd9b45a, 0.1)]; },
+      // birch: white trunk with dark marks; leafy in summer, bare twigs in winter
+      8() {
+        const parts = [P(cyl(0.1, 0.17, 5.2).translate(0, 2.6, 0), 0xeeeae2, 0.05)];
+        for (let k = 0; k < 6; k++) parts.push(P(new THREE.BoxGeometry(0.22, 0.07, 0.22).translate(0, 0.6 + k * 0.75 + rnd() * 0.3, 0), 0x2a2a2a));
+        if (snowy) {
+          // bare winter crown: thin branches and a frosted haze of twigs
+          parts.push(P(cyl(0.04, 0.07, 2.2, 4).rotateZ(0.55).translate(0.55, 4.6, 0), 0xd8d2c8));
+          parts.push(P(cyl(0.04, 0.07, 2.0, 4).rotateZ(-0.6).translate(-0.5, 4.9, 0.1), 0xd8d2c8));
+          parts.push(P(ico(1.2).scale(0.85, 1.7, 0.85).translate(0, 6.0, 0), th.twig, 0.1));
+          parts.push(P(ico(0.8).scale(0.8, 1.4, 0.8).translate(0.7, 5.0, 0.3), 0x8e7f7b, 0.1));
+          parts.push(P(ico(0.7).scale(0.8, 1.4, 0.8).translate(-0.65, 5.3, -0.3), 0x8e7f7b, 0.1));
+        } else {
+          parts.push(P(ico(1.5).scale(1, 1.3, 1).translate(0, 5.6, 0), th.leaf[0], 0.18));
+          parts.push(P(ico(1.05).translate(0.6, 4.5, 0.4), th.leaf[1], 0.18));
+        }
+        return parts;
+      },
+      9() { return house(0); },
+      20() { return house(1); },
+      // olive: squat twisted trunk, wide silvery canopy
+      10() {
+        return [
+          P(cyl(0.16, 0.3, 1.5).rotateZ(0.25).translate(-0.15, 0.7, 0), 0x6b5a48, 0.1),
+          P(cyl(0.1, 0.16, 1.1).rotateZ(-0.6).translate(0.4, 1.5, 0), 0x6b5a48, 0.1),
+          P(ico(1.5).scale(1.3, 0.75, 1.2).translate(0, 2.4, 0), th.foliage[0], 0.16),
+          P(ico(1.1).scale(1.2, 0.7, 1.1).translate(0.9, 2.1, 0.5), th.foliage[1], 0.16),
+          P(ico(1.0).scale(1.2, 0.7, 1.1).translate(-0.8, 2.2, -0.5), th.foliage[1], 0.16),
+        ];
+      },
+      // cypress: tall dark flame shape
+      11() {
+        return [
+          P(cyl(0.12, 0.16, 1.0).translate(0, 0.5, 0), th.trunk),
+          P(ico(1).scale(0.95, 3.6, 0.95).translate(0, 4.0, 0), th.cypress, 0.1),
+        ];
+      },
+      // umbrella (stone) pine: tall leaning trunk, flat wide crown
+      12() {
+        const c = th.umbrella;
+        return [
+          P(cyl(0.18, 0.3, 5.2).rotateZ(0.12).translate(-0.3, 2.6, 0), 0x7a4e36, 0.1),
+          P(ico(2.5).scale(1.3, 0.55, 1.25).translate(-0.7, 5.9, 0), c[0], 0.14),
+          P(ico(1.8).scale(1.3, 0.6, 1.2).translate(0.7, 5.6, 0.6), c[1], 0.14),
+          P(ico(1.5).scale(1.2, 0.6, 1.2).translate(-1.6, 5.5, -0.7), c[1], 0.14),
+        ];
+      },
+      // a row of vines on posts, 8 m long down +z
+      13() {
+        const parts = [];
+        for (let k = 0; k < 7; k++) {
+          const z = -3.6 + k * 1.2;
+          parts.push(P(ico(0.55).scale(0.9, 1.05, 1.2).translate(rnd() * 0.1, 0.75, z), th.vine[k % 2], 0.2));
+        }
+        parts.push(P(new THREE.BoxGeometry(0.06, 1.2, 0.06).translate(0, 0.6, -4), 0x5b4a3a));
+        parts.push(P(new THREE.BoxGeometry(0.06, 1.2, 0.06).translate(0, 0.6, 4), 0x5b4a3a));
+        return parts;
+      },
+      // dry-stone wall, 3 m along z
+      14() {
+        const parts = [P(new THREE.BoxGeometry(0.62, 0.72, 3.04).translate(0, 0.26, 0), 0xa69a86, 0.18)];
+        for (let k = 0; k < 4; k++) parts.push(P(new THREE.BoxGeometry(0.5, 0.16, 0.72).translate((rnd() - 0.5) * 0.06, 0.68, -1.14 + k * 0.76), 0x958a78, 0.2));
+        return parts;
+      },
+      // desert shrub / camel grass: a few dry spiky tufts
+      15() {
+        const parts = [];
+        for (let k = 0; k < 4; k++) {
+          const a = k * 1.7, r = k ? 0.35 : 0;
+          parts.push(P(new THREE.ConeGeometry(0.32, 0.55 + rnd() * 0.35, 5).translate(Math.cos(a) * r, 0.3, Math.sin(a) * r), th.foliage[k % 2], 0.2));
+        }
+        return parts;
+      },
+      // acacia: forked trunk and a flat umbrella crown
+      16() {
+        return [
+          P(cyl(0.1, 0.18, 2.4).rotateZ(0.3).translate(-0.3, 1.2, 0), th.trunk, 0.1),
+          P(cyl(0.08, 0.12, 2.0).rotateZ(-0.45).translate(0.45, 2.4, 0), th.trunk, 0.1),
+          P(ico(2.2).scale(1.3, 0.28, 1.15).translate(0, 3.5, 0), th.leaf[0], 0.15),
+          P(ico(1.3).scale(1.2, 0.3, 1.1).translate(1.1, 3.25, 0.5), th.leaf[1], 0.15),
+        ];
+      },
+      // date palm: curved ringed trunk and drooping fronds
+      17() {
+        const parts = [];
+        let x = 0, y = 0;
+        for (let k = 0; k < 5; k++) {
+          const lean = 0.03 + k * 0.035;
+          parts.push(P(cyl(0.2 - k * 0.012, 0.24 - k * 0.012, 1.45, 6).rotateZ(-lean).translate(x + 0.36 * Math.sin(lean), y + 0.72, 0), k % 2 ? 0x7a5c3e : 0x6a4e34));
+          x += 1.45 * Math.sin(lean); y += 1.42;
+        }
+        const c = th.palm || th.leaf;
+        for (let k = 0; k < 8; k++) {
+          const fr = new THREE.BoxGeometry(0.55, 0.05, 2.6).translate(0, 0, 1.25).rotateX(0.35 + (k % 2) * 0.25).rotateY((k / 8) * 6.283);
+          parts.push(P(fr.translate(x, y + 0.1, 0), c[k % 2], 0.12));
+        }
+        parts.push(P(ico(0.32).translate(x, y - 0.1, 0), 0x8a5a2a));
+        return parts;
+      },
+      // route marker: striped post with an orange flag
+      18() {
+        const parts = [];
+        for (let k = 0; k < 6; k++) parts.push(P(new THREE.BoxGeometry(0.09, 0.5, 0.09).translate(0, 0.25 + k * 0.5, 0), k % 2 ? 0x1d1d1d : 0xf4f4f4));
+        parts.push(P(new THREE.BoxGeometry(0.03, 0.42, 0.62).translate(0, 2.8, 0.34), 0xff6a14));
+        parts.push(P(new THREE.DodecahedronGeometry(0.4, 0).scale(1, 0.55, 1), th.rock, 0.2));
+        return parts;
+      },
+      // camel, facing +z
+      19() {
+        const c = 0xb98a55, d = 0x8f6a42;
+        const parts = [
+          P(ico(1).scale(0.5, 0.48, 1.0).translate(0, 1.75, 0), c, 0.08),
+          P(ico(0.5).scale(0.8, 1, 1).translate(0, 2.28, -0.1), c, 0.08),
+          P(new THREE.BoxGeometry(0.22, 0.95, 0.28).rotateX(0.65).translate(0, 2.05, 1.05), c),
+          P(new THREE.BoxGeometry(0.2, 0.22, 0.5).translate(0, 2.45, 1.45), d),
+        ];
+        for (const [lx, lz] of [[-0.25, 0.6], [0.25, 0.6], [-0.25, -0.6], [0.25, -0.6]]) parts.push(P(new THREE.BoxGeometry(0.12, 1.4, 0.12).translate(lx, 0.7, lz), d));
+        return parts;
+      },
+    };
+    // houses: 4.6 m wide (x) by 6.4 m long (z), stone plinth reaching below ground
+    function house(style) {
+      const [wall, roof, trim] = th.houses[style];
+      const nordic = theme !== 'spain';
+      const H = nordic ? (style ? 5.2 : 3.0) : (style ? 5.6 : 3.4), roofH = nordic ? 2.3 : 1.1;
+      const parts = [
+        P(new THREE.BoxGeometry(4.9, 3.2, 6.7).translate(0, -1.3, 0), nordic ? 0x4a4744 : 0x8a7c66, 0.1),
+        P(new THREE.BoxGeometry(4.6, H, 6.4).translate(0, H / 2, 0), wall, 0.04),
+        P(gable(nordic ? 5.6 : 5.3, roofH, nordic ? 7.2 : 6.9).translate(0, H, 0), roof, 0.05),
+        P(new THREE.BoxGeometry(0.6, 1.6, 0.6).translate(1.1, H + roofH * 0.6, -1.6), nordic ? 0x6a6560 : wall),
+      ];
+      // windows with frames, a door
+      const floors = H > 4 ? [1.2, 3.6] : [1.4];
+      for (const sx of [-1, 1]) for (const fy of floors) for (const z of [-1.9, 0, 1.9]) {
+        if (sx > 0 && z === 0 && fy === floors[0]) continue;
+        parts.push(P(new THREE.BoxGeometry(0.06, 1.1, 0.9).translate(sx * 2.31, fy + 0.35, z), trim));
+        parts.push(P(new THREE.BoxGeometry(0.06, 0.86, 0.66).translate(sx * 2.34, fy + 0.35, z), 0x1f2a33));
+      }
+      parts.push(P(new THREE.BoxGeometry(0.08, 2.1, 1.1).translate(2.33, 1.05, 0), nordic ? trim : 0x5a3a24));
+      if (nordic) for (const sz of [-1, 1]) parts.push(P(new THREE.BoxGeometry(4.7, 0.16, 0.06).translate(0, H - 0.08, sz * 3.22), trim));
+      return parts;
+    }
     const geos = {};
-    // pine: trunk + three tiers
-    {
-      const parts = [painted(new THREE.CylinderGeometry(0.16, 0.26, 2.2, 6).translate(0, 1.1, 0), th.trunk)];
-      const tiers = [[2.3, 1.7, 3.2], [1.75, 3.2, 2.8], [1.15, 4.6, 2.4]];
-      tiers.forEach(([r, y, hgt], i) => {
-        const col = theme === 'snow' && i > 0 ? (i === 2 ? 0xf2f6fa : 0x7f9590) : th.foliage[i % 2];
-        parts.push(painted(new THREE.ConeGeometry(r, hgt, 7).translate(0, y + hgt / 2, 0), col, 0.12, rnd));
-      });
-      geos[0] = merge(parts);
-    }
-    // broadleaf
-    {
-      const parts = [painted(new THREE.CylinderGeometry(0.18, 0.26, 2.6, 6).translate(0, 1.3, 0), th.trunk)];
-      parts.push(painted(new THREE.IcosahedronGeometry(2.3, 0).scale(1, 0.9, 1).translate(0, 3.9, 0), th.leaf[0], 0.18, rnd));
-      parts.push(painted(new THREE.IcosahedronGeometry(1.6, 0).translate(0.9, 4.9, 0.3), th.leaf[1], 0.18, rnd));
-      geos[1] = merge(parts);
-    }
-    geos[2] = merge([painted(new THREE.DodecahedronGeometry(1, 0).scale(1.2, 0.75, 1).translate(0, 0.35, 0), th.rock, 0.25, rnd)]);
-    // cactus
-    {
-      const c = th.foliage[0];
-      geos[3] = merge([
-        painted(new THREE.CylinderGeometry(0.32, 0.38, 4.2, 7).translate(0, 2.1, 0), c, 0.08, rnd),
-        painted(new THREE.CylinderGeometry(0.22, 0.24, 1.4, 6).rotateZ(Math.PI / 2).translate(0.75, 2.0, 0), c, 0.08, rnd),
-        painted(new THREE.CylinderGeometry(0.22, 0.22, 1.5, 6).translate(1.35, 2.7, 0), c, 0.08, rnd),
-        painted(new THREE.CylinderGeometry(0.2, 0.22, 1.1, 6).rotateZ(Math.PI / 2).translate(-0.6, 2.7, 0), c, 0.08, rnd),
-        painted(new THREE.CylinderGeometry(0.2, 0.2, 1.2, 6).translate(-1.1, 3.25, 0), c, 0.08, rnd),
-      ]);
-    }
-    // snow marker pole
-    geos[4] = merge([
-      painted(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 5).translate(0, 0.7, 0), 0x222222),
-      painted(new THREE.CylinderGeometry(0.045, 0.045, 0.6, 5).translate(0, 1.7, 0), 0xff6a1a),
-    ]);
-    // hay bale
-    geos[7] = merge([painted(new THREE.CylinderGeometry(0.7, 0.7, 1.3, 10).rotateZ(Math.PI / 2).translate(0, 0.7, 0), 0xd9b45a, 0.1, rnd)]);
-    // spectator body / head (body tinted per instance)
-    geos[6] = merge([
-      painted(new THREE.CylinderGeometry(0.2, 0.17, 0.85, 6).translate(0, 0.43, 0), 0x2f3540),
-      painted(new THREE.CylinderGeometry(0.25, 0.22, 0.7, 6).translate(0, 1.2, 0), 0xffffff),
-      painted(new THREE.IcosahedronGeometry(0.15, 0).translate(0, 1.72, 0), 0xe0b090),
-    ]);
+    for (const t of types) if (B[t]) geos[t] = merge(B[t]());
     return geos;
   }
 
@@ -302,7 +540,9 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       ge = q.d - HW;
       gy = ge < 4 ? q.roadY + T.edgeBase - 0.3 : T.groundFrom(q.d, q.roadY, tH);
     };
-    const cG0 = C(th.ground[0]), cG1 = C(th.ground[1]), cV = C(th.verge), cR = C(th.rock);
+    const cG0 = C(th.ground[0]), cG1 = C(th.ground[1]), cV = C(th.verge), cR = C(th.rock), cP = C(th.patch);
+    const cShore = C(th.shore || th.verge);
+    const lakes = T.lakes || [];
     const tmpC = new THREE.Color();
     const chunks = [];
     for (let cx = Math.floor((b.minX - PAD) / CH) * CH; cx < b.maxX + PAD; cx += CH) {
@@ -328,9 +568,15 @@ var PR = typeof PR !== 'undefined' ? PR : {};
           // colour: two ground tones, rock on steep bits, verge near the road
           const nv = T.noise.noise(x / 21, z / 21) * 0.5 + 0.5 + T.noise.noise(x / 5.3, z / 5.3) * 0.25;
           tmpC.copy(cG0).lerp(cG1, G.clamp(nv, 0, 1));
-          if (theme === 'desert') tmpC.lerp(cR, G.clamp(Math.sin(y * 0.9) * 0.5 + 0.1, 0, 0.45));
+          // patches: lichen and heather, scrub, wind-scoured snow, stony desert floor
+          const pv = T.noise.noise(x / 63 + 17, z / 63 - 5) + T.noise.noise(x / 13, z / 13) * 0.35;
+          tmpC.lerp(cP, G.clamp(pv * 1.4 - 0.15, 0, theme === 'dakar' ? 0.75 : 0.6));
           const steep = G.clamp((0.93 - ny / l) * 5, 0, 1);
-          tmpC.lerp(cR, steep * (theme === 'snow' ? 0.7 : 0.8));
+          tmpC.lerp(cR, steep * (theme === 'sweden' ? 0.45 : theme === 'dakar' ? 0.25 : 0.8));
+          for (const lk of lakes) {
+            const dl = Math.hypot(x - lk.x, z - lk.z) - lk.r;
+            if (dl < 7) tmpC.lerp(cShore, G.clamp(1 - dl / 7, 0, 1) * 0.85);
+          }
           const e = es[hi];
           if (e < 12) tmpC.lerp(cV, Math.pow(1 - G.clamp(e / 12, 0, 1), 2) * 0.85);
           col[k * 3] = tmpC.r; col[k * 3 + 1] = tmpC.g; col[k * 3 + 2] = tmpC.b;
@@ -386,7 +632,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       return G.wrap(heading(b2) - heading(a)) / Math.max(1, T.s[b2] - T.s[a]);
     };
     const offs = [-1, -0.5, 0, 0.5, 1];
-    const EDGE_E = theme === 'snow' ? [0, 0.45, 0.9, 1.3, 1.8, 2.6, 3.3, 4] : [0, 0.35, 0.8, 1.6, 2.6, 4];
+    const EDGE_E = T.bank ? [0, 0.4, 0.8, 1.2, 1.6, 2.1, 2.6, 3, 3.5, 4] : [0, 0.35, 0.8, 1.6, 2.6, 4];
     const R_ = rows.length;
     const rp = new Float32Array(R_ * offs.length * 3), ruv = new Float32Array(R_ * offs.length * 2);
     const EC = EDGE_E.length;
@@ -414,7 +660,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
           if (sg === innerSide && off > inner) off = Math.max(HW * 0.98, inner);
           const k3 = ((r * 2 + side) * EC + c) * 3;
           ep[k3] = T.px[i] + rx * off * sg; ep[k3 + 1] = T.edgeY(e, T.py[i]) + (c === 0 ? 0.0 : 0.02); ep[k3 + 2] = T.pz[i] + rz * off * sg;
-          if (theme === 'snow') tmpC.copy(cRoadEdge).lerp(bankC, G.clamp(e / 0.8, 0, 1)).lerp(C(th.ground[1]), G.clamp((e - 2.6) / 1.4, 0, 1));
+          if (T.bank) tmpC.copy(cRoadEdge).lerp(bankC, G.clamp(e / 0.8, 0, 1)).lerp(C(th.ground[1]), G.clamp((e - 3) / 1, 0, 1));
           else tmpC.copy(cRoadEdge).lerp(cRoad, 0.3).lerp(cV, G.clamp(e / 1.2, 0, 1)).lerp(cG0, G.clamp((e - 1.6) / 2.4, 0, 1) * 0.6);
           ec[k3] = tmpC.r; ec[k3 + 1] = tmpC.g; ec[k3 + 2] = tmpC.b;
         }
@@ -446,8 +692,24 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       const m = new THREE.Mesh(geo, edgeMat); m.frustumCulled = false; scene.add(m);
     }
 
+    // ---- lakes: open water in Finland and at the oasis, ice in Sweden ----
+    for (const lk of lakes) {
+      const geo = keep(new THREE.CircleGeometry(lk.r + 3, 48).rotateX(-Math.PI / 2));
+      let mat;
+      if (th.ice) {
+        const it = keep(iceTexture(rnd));
+        it.repeat.set(2, 2);
+        mat = keep(new THREE.MeshPhongMaterial({ color: 0xffffff, map: it, specular: 0x5a6068, shininess: 70 }));
+      } else {
+        mat = keep(new THREE.MeshPhongMaterial({ color: th.water, specular: 0x55606a, shininess: 40 }));
+      }
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(lk.x, lk.level, lk.z);
+      scene.add(m);
+    }
+
     // ---- props, bucketed so far-away groups get culled ----
-    const geos = propGeometries(theme, rnd);
+    const geos = propGeometries(theme, rnd, new Set(T.props.map((p) => p.type)));
     Object.values(geos).forEach(keep);
     const propMat = keep(new THREE.MeshLambertMaterial({ vertexColors: true }));
     const SHIRTS = [0xe63b2e, 0xf2c230, 0x2f6fd6, 0xffffff, 0x1f9e5a, 0xf07b1d, 0x7a3fd0, 0x222222].map(C);

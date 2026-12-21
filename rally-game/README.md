@@ -1,6 +1,6 @@
 # Pacenote Rally
 
-A 3D rally time-trial game for Android. You get four special stages: forest gravel, snow, desert and mountain tarmac, and four cars to drive them in. A co-driver reads the pace notes aloud, and you race a ghost of your best run.
+A 3D rally time-trial game for Android. There are four rallies with two special stages each (Swedish snow, Finnish gravel, Spanish tarmac and Dakar-style desert sand) and four cars to drive them in. A co-driver reads the pace notes aloud, and you race a ghost of your best run.
 
 ## Install on an Android phone
 
@@ -9,6 +9,19 @@ A 3D rally time-trial game for Android. You get four special stages: forest grav
 3. Requires Android 8.0 or newer. The game runs in landscape.
 
 The APK is signed with a local debug key, so it is fine for sideloading. To publish on Google Play, sign it with your own release key first (see `android/app/build.gradle`).
+
+## Rallies and stages
+
+Pick the rally with the tabs on the menu, then one of its two stages.
+
+| Rally | Stages | Surface | What makes it different |
+| --- | --- | --- | --- |
+| Sweden | Granberget, Isjön | Packed snow and ice | Snowbanks on both sides push you back onto the road, so you can lean on them through corners. Deep snow beyond them. Spruce forest, frozen lakes, red cottages and marker poles. |
+| Finland | Kuusijärvi, Mäkikylä | Light sandy gravel | Fast and flowing, with lots of blind crests and the biggest jumps. Pine and birch forest, lakes and wooden houses. |
+| Spain | Coll de la Vinya, Serra de les Oliveres | Asphalt | Lots of grip and lots of hairpins. Dry-stone walls along the straights, vineyards, olive groves, cypresses and farmhouses. |
+| Sahara | Erg Rouge, Piste de l'Oasis | Sand piste | Long and very fast between the dunes, with big jumps. Leave the piste and the soft sand slows you down. Route markers, camels and a palm oasis. |
+
+The stage names are made up. Each stage is generated from a seed in `web/js/track.js`, so the same stage comes out every time.
 
 ## Cars
 
@@ -42,10 +55,12 @@ The pace notes follow the usual rally scale. Each corner gets a number from 1 (t
 ```
 web/            The game itself (plain HTML + JavaScript, three.js r159)
   index.html    Screens, HUD and styles
-  js/track.js   Stage generator: road, elevation, pace notes, props (no rendering)
+  js/track.js   The rallies and stages, and the stage generator: road, elevation,
+                lakes, pace notes, roadside props (no rendering)
   js/cars.js    The cars: names, paint schemes, handling numbers, engine sound
   js/physics.js Car handling model (no rendering)
-  js/world.js   3D scene: terrain, road, trees, car models, dust, skid marks
+  js/world.js   3D scene: each region's look, terrain, road, lakes, trees and
+                buildings, car models, dust, skid marks
   js/audio.js   Synthesised engine, gravel, skid and crash sounds
   js/game.js    Game loop, controls, camera, co-driver, menus, saving
 android/        Android app: a full-screen WebView that ships web/ as its assets

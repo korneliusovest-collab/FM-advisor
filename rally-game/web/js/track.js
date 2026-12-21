@@ -56,45 +56,83 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
   // Surfaces: mu = tyre grip, roll = speed-proportional drag, acc = drive multiplier
   G.SURF = {
-    gravel: { name: 'Gravel', mu: 0.82, roll: 0.012, acc: 1.0, vmax: 54, loose: 1, dust: [0.71, 0.62, 0.49] },
-    snow: { name: 'Snow', mu: 0.6, roll: 0.014, acc: 0.92, vmax: 52, loose: 1, dust: [0.96, 0.98, 1.0] },
-    sand: { name: 'Desert gravel', mu: 0.76, roll: 0.012, acc: 1.0, vmax: 56, loose: 1, dust: [0.86, 0.6, 0.42] },
-    tarmac: { name: 'Tarmac', mu: 1.08, roll: 0.008, acc: 1.0, vmax: 57, loose: 0, dust: [0.6, 0.6, 0.6] },
-    grass: { name: 'Grass', mu: 0.62, roll: 0.26, acc: 0.65, vmax: 30, loose: 1, dust: [0.45, 0.42, 0.3] },
+    snow: { name: 'Snow & ice', mu: 0.6, roll: 0.014, acc: 0.92, vmax: 52, loose: 1, dust: [0.96, 0.98, 1.0] },
+    gravel: { name: 'Gravel', mu: 0.82, roll: 0.012, acc: 1.0, vmax: 54, loose: 1, dust: [0.8, 0.72, 0.56] },
+    tarmac: { name: 'Tarmac', mu: 1.08, roll: 0.008, acc: 1.0, vmax: 57, loose: 0, dust: [0.62, 0.6, 0.58] },
+    sand: { name: 'Sand piste', mu: 0.76, roll: 0.014, acc: 0.97, vmax: 56, loose: 1, dust: [0.92, 0.74, 0.52] },
     deepsnow: { name: 'Deep snow', mu: 0.48, roll: 0.42, acc: 0.55, vmax: 22, loose: 1, dust: [1, 1, 1] },
-    dirt: { name: 'Sand', mu: 0.6, roll: 0.3, acc: 0.65, vmax: 28, loose: 1, dust: [0.9, 0.62, 0.42] },
+    moss: { name: 'Forest floor', mu: 0.6, roll: 0.26, acc: 0.65, vmax: 30, loose: 1, dust: [0.46, 0.42, 0.3] },
+    verge: { name: 'Verge', mu: 0.64, roll: 0.24, acc: 0.68, vmax: 30, loose: 1, dust: [0.66, 0.44, 0.32] },
+    softsand: { name: 'Soft sand', mu: 0.6, roll: 0.17, acc: 0.78, vmax: 36, loose: 1, dust: [0.94, 0.78, 0.56] },
   };
 
   // Corner grade 0 = hairpin, 1 (tightest) .. 6 (fastest)
   const RADII = [[9, 12], [14, 19], [19, 28], [28, 42], [42, 64], [64, 100], [100, 160]];
   const ANGLES = [[150, 180], [60, 115], [50, 110], [40, 100], [30, 90], [22, 70], [16, 46]];
 
+  // Four rallies, two stages each. `theme` picks the look and roadside, `rally` the menu tab.
+  G.RALLIES = [
+    { id: 'sweden', name: 'Sweden', sub: 'Snow' },
+    { id: 'finland', name: 'Finland', sub: 'Gravel' },
+    { id: 'spain', name: 'Spain', sub: 'Tarmac' },
+    { id: 'sahara', name: 'Sahara', sub: 'Sand' },
+  ];
   G.STAGES = [
     {
-      id: 'pinewood', name: 'Pinewood Ridge', place: 'Forest gravel', surface: 'gravel', off: 'grass', theme: 'forest',
-      seed: 7311, length: 2500, dir0: 0, hills: 26, hillScale: 330, maxGrade: 0.1,
-      gradeW: [0.05, 0.06, 0.12, 0.21, 0.24, 0.19, 0.13], straight: [70, 170], crests: 6, jump: 1.0,
-      blurb: 'Fast forest roads, blind crests and a couple of proper jumps.',
+      id: 'granberget', rally: 'sweden', name: 'Granberget', place: 'Snow & ice', surface: 'snow', off: 'deepsnow', theme: 'sweden',
+      seed: 4417, length: 2600, dir0: 0.3, hills: 26, hillScale: 330, maxGrade: 0.08,
+      gradeW: [0.04, 0.07, 0.14, 0.21, 0.23, 0.19, 0.12], straight: [80, 180], crests: 5, jump: 1.05,
+      lakes: 1, lakeR: [40, 70],
+      blurb: 'Fast spruce-lined roads between high snowbanks. Lean on them through the long corners.',
     },
     {
-      id: 'frostline', name: 'Frostline Pass', place: 'Snow & ice', surface: 'snow', off: 'deepsnow', theme: 'snow',
-      seed: 90210, length: 2300, dir0: 0.5, hills: 34, hillScale: 300, maxGrade: 0.09,
-      gradeW: [0.12, 0.1, 0.17, 0.2, 0.19, 0.13, 0.09], straight: [60, 150], crests: 4, jump: 0.8,
-      blurb: 'Low grip between the snowbanks. Lean on them if you must.',
+      id: 'isjon', rally: 'sweden', name: 'Isjön', place: 'Frozen lakes', surface: 'snow', off: 'deepsnow', theme: 'sweden',
+      seed: 7724, length: 2400, dir0: -0.4, hills: 18, hillScale: 280, maxGrade: 0.08,
+      gradeW: [0.09, 0.11, 0.18, 0.21, 0.19, 0.13, 0.09], straight: [60, 150], crests: 4, jump: 0.9,
+      lakes: 3, lakeR: [36, 64],
+      blurb: 'Twisty lanes past frozen lakes and red cottages. Low grip, so turn in early.',
     },
     {
-      id: 'redmesa', name: 'Red Mesa', place: 'Desert gravel', surface: 'sand', off: 'dirt', theme: 'desert',
-      seed: 1977, length: 3000, dir0: -0.4, hills: 18, hillScale: 420, maxGrade: 0.08,
-      gradeW: [0.02, 0.03, 0.07, 0.16, 0.25, 0.25, 0.22], straight: [90, 220], crests: 8, jump: 1.2,
-      blurb: 'Wide open and flat out. Long sweepers and big airtime.',
+      id: 'kuusijarvi', rally: 'finland', name: 'Kuusijärvi', place: 'Lakeside gravel', surface: 'gravel', off: 'moss', theme: 'finland',
+      seed: 3093, length: 2800, dir0: 0, hills: 28, hillScale: 250, maxGrade: 0.11,
+      gradeW: [0.02, 0.04, 0.1, 0.2, 0.26, 0.22, 0.16], straight: [70, 170], crests: 9, jump: 1.25,
+      lakes: 2, lakeR: [40, 72],
+      blurb: 'Flat out along the lakes. Fast flowing gravel and a string of big jumps.',
     },
     {
-      id: 'valley', name: 'Valley Tarmac', place: 'Mountain asphalt', surface: 'tarmac', off: 'grass', theme: 'tarmac',
-      seed: 5150, length: 2400, dir0: 0.2, hills: 30, hillScale: 280, maxGrade: 0.1,
-      gradeW: [0.16, 0.12, 0.18, 0.19, 0.16, 0.11, 0.08], straight: [50, 140], crests: 3, jump: 0.7,
-      blurb: 'Grippy asphalt and hairpins. Brake late, turn in hard.',
+      id: 'makikyla', rally: 'finland', name: 'Mäkikylä', place: 'Village gravel', surface: 'gravel', off: 'moss', theme: 'finland',
+      seed: 6206, length: 2500, dir0: 0.6, hills: 34, hillScale: 220, maxGrade: 0.12,
+      gradeW: [0.04, 0.06, 0.13, 0.22, 0.24, 0.19, 0.12], straight: [60, 160], crests: 10, jump: 1.35,
+      lakes: 1, lakeR: [34, 56],
+      blurb: 'Roller-coaster roads through a hill village. Blind crests everywhere: trust the notes.',
+    },
+    {
+      id: 'vinya', rally: 'spain', name: 'Coll de la Vinya', place: 'Vineyard tarmac', surface: 'tarmac', off: 'verge', theme: 'spain',
+      seed: 1220, length: 2400, dir0: 0.2, hills: 40, hillScale: 260, maxGrade: 0.12,
+      gradeW: [0.16, 0.12, 0.18, 0.19, 0.16, 0.11, 0.08], straight: [50, 130], crests: 2, jump: 0.6,
+      blurb: 'Smooth asphalt climbing through the vineyards. Hairpins, stone walls and late braking.',
+    },
+    {
+      id: 'oliveres', rally: 'spain', name: 'Serra de les Oliveres', place: 'Mountain tarmac', surface: 'tarmac', off: 'verge', theme: 'spain',
+      seed: 1269, length: 2600, dir0: -0.3, hills: 46, hillScale: 300, maxGrade: 0.12,
+      gradeW: [0.12, 0.1, 0.16, 0.2, 0.18, 0.14, 0.1], straight: [55, 140], crests: 3, jump: 0.7,
+      blurb: 'A ribbon of tarmac over the olive hills. Quick direction changes and big grip.',
+    },
+    {
+      id: 'ergrouge', rally: 'sahara', name: 'Erg Rouge', place: 'Dune piste', surface: 'sand', off: 'softsand', theme: 'dakar',
+      seed: 5531, length: 3200, dir0: 0.5, hills: 14, hillScale: 420, maxGrade: 0.09, dunes: 10,
+      gradeW: [0.01, 0.02, 0.06, 0.15, 0.25, 0.27, 0.24], straight: [100, 240], crests: 9, jump: 1.15,
+      blurb: 'A sand piste threading between red dunes. Huge speed, huge air. Follow the markers.',
+    },
+    {
+      id: 'oasis', rally: 'sahara', name: "Piste de l'Oasis", place: 'Desert piste', surface: 'sand', off: 'softsand', theme: 'dakar',
+      seed: 8362, length: 3000, dir0: -0.2, hills: 12, hillScale: 400, maxGrade: 0.09, dunes: 7,
+      gradeW: [0.03, 0.04, 0.09, 0.17, 0.25, 0.23, 0.19], straight: [90, 220], crests: 7, jump: 1.15,
+      lakes: 1, lakeR: [16, 24],
+      blurb: 'Rocky desert piste past a palm oasis. Wide open, but the soft sand bites.',
     },
   ];
+  G.stageById = (id) => G.STAGES.find((d) => d.id === id);
 
   // ---------------------------------------------------------------------------
   function buildStage(def) {
@@ -241,13 +279,60 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
     // ---- 3. Elevation ---------------------------------------------------------
     const noise = makeNoise(def.seed);
-    const terrainH = (x, z) => {
+    const hillsH = (x, z) => {
       const a = noise.fbm(x / def.hillScale, z / def.hillScale, 4);
       const b = noise.noise(x / (def.hillScale * 3.1) + 40, z / (def.hillScale * 3.1) - 11);
       return def.hills * (a + 0.8 * b);
     };
+    const baseH = (x, z) => {
+      let h = hillsH(x, z);
+      if (def.dunes) {
+        // long dune ridges lying across the wind, smaller ones riding on them
+        const u = x * 0.8 + z * 0.6, w = z * 0.8 - x * 0.6;
+        const r1 = Math.max(0, 1 - Math.abs(noise.noise(u / 90 + 3.3, w / 250 - 7.1)));
+        const r2 = Math.max(0, 1 - Math.abs(noise.noise(u / 38 - 9.2, w / 110 + 2.4)));
+        h += def.dunes * (r1 * r1 * r1 + 0.35 * r2 * r2 * r2);
+      }
+      return h;
+    };
+    // Lakes sit in basins well away from the road, so the road's height never feels them.
+    // The water level is just under the lowest ground on the shore ring.
+    const lakes = [];
+    if (def.lakes) {
+      const roadGap = (x, z) => {
+        let b = 1e18;
+        for (let i = 0; i < n; i += 3) { const dx = px[i] - x, dz = pz[i] - z, d = dx * dx + dz * dz; if (d < b) b = d; }
+        return Math.sqrt(b);
+      };
+      const [r0, r1] = def.lakeR || [36, 64];
+      for (let t = 0; t < 400 && lakes.length < def.lakes; t++) {
+        const i = Math.floor(R(0.08, 0.92) * n), side = rnd() < 0.5 ? -1 : 1;
+        const r = R(r0, r1), dist = r + R(34, 60);
+        const x = px[i] - tz[i] * side * dist, z = pz[i] + tx[i] * side * dist;
+        if (roadGap(x, z) < r + 33) continue;
+        if (lakes.some((l) => Math.hypot(l.x - x, l.z - z) < l.r + r + 50)) continue;
+        let lv = 1e9;
+        for (let k = 0; k < 32; k++) {
+          const a = (k / 32) * Math.PI * 2;
+          for (const rr of [r, r + 6]) lv = Math.min(lv, baseH(x + Math.cos(a) * rr, z + Math.sin(a) * rr));
+        }
+        lakes.push({ x, z, r, level: lv - 0.4, i, side });
+      }
+    }
+    const terrainH = !lakes.length ? baseH : (x, z) => {
+      let h = baseH(x, z);
+      for (let k = 0; k < lakes.length; k++) {
+        const l = lakes[k], dx = x - l.x, dz = z - l.z, d2 = dx * dx + dz * dz, outer = l.r + 24;
+        if (d2 > outer * outer) continue;
+        const d = Math.sqrt(d2);
+        const cap = l.level - 2.5 + Math.max(0, d - (l.r - 9)) * 0.45;
+        if (h > cap) h = cap + (h - cap) * smooth(l.r, outer, d);
+      }
+      return h;
+    };
     let py = new Float64Array(n);
-    for (let i = 0; i < n; i++) py[i] = terrainH(px[i], pz[i]);
+    // the piste runs along the valley floors: dunes rise beside it, not under it
+    for (let i = 0; i < n; i++) py[i] = hillsH(px[i], pz[i]);
     const boxBlur = (arr, W) => {
       const out = new Float64Array(n), pre = new Float64Array(n + 1);
       for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + arr[i];
@@ -265,7 +350,9 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     for (let k = straights.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); const t = straights[k]; straights[k] = straights[j]; straights[j] = t; }
     for (const f of straights.slice(0, def.crests)) {
       const c = Math.round(lerp(f.i0, f.i1, R(0.35, 0.6)));
-      const hgt = R(0.9, 2.1) * def.jump, w = R(9, 14);
+      // keep the flight on the straight: shorter run-out, smaller jump
+      const runOut = s[Math.min(f.i1, n - 1)] - s[c];
+      const hgt = R(0.9, 2.1) * def.jump * clamp(runOut / 75, 0.55, 1), w = R(9, 14);
       bumps.push({ i: c, s: s[c], h: hgt, w });
       for (let i = 0; i < n; i++) { const u = (s[i] - s[c]) / w; if (u > -4 && u < 4) py[i] += hgt * Math.exp(-u * u); }
     }
@@ -289,7 +376,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     }
 
     const T = {
-      def, n, px, pz, py, s, tx, tz, slope, curv, feats, bumps, terrainH, noise,
+      def, n, px, pz, py, s, tx, tz, slope, curv, feats, bumps, terrainH, noise, lakes,
       length: s[n - 1], bounds: { minX, maxX, minZ, maxZ },
       surface: G.SURF[def.surface], offSurface: G.SURF[def.off],
     };
@@ -337,19 +424,25 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       return true;
     };
 
-    // Ground height beside the road: road surface, then a ditch (or snowbank),
-    // then a smooth blend into the hills.
-    const snow = def.theme === 'snow';
-    const DITCH = def.theme === 'tarmac' ? 0.35 : 0.5;
+    // Ground height beside the road: road surface, then a ditch (or a snowbank in
+    // Sweden, which the physics pushes back from), then a smooth blend into the hills.
+    const EDGE = { sweden: 0, finland: 0.55, spain: 0.32, dakar: 0.08 };
+    const BANK = def.theme === 'sweden' ? 0.8 : 0, BW = 3;
+    const DITCH = EDGE[def.theme] != null ? EDGE[def.theme] : 0.5;
+    T.bank = BANK ? { h: BANK, w: BW } : null;
     T.edgeY = function (e, roadY) {
       if (e <= 0) return roadY;
-      if (snow) {
-        if (e < 2.6) return roadY + 0.55 * Math.sin((Math.PI * e) / 2.6);
-        return roadY - 0.25 * smooth(2.6, 4, e);
+      if (BANK) {
+        if (e < BW) return roadY + BANK * Math.sin((Math.PI * e) / BW);
+        return roadY - 0.22 * smooth(BW, 4, e);
       }
       return roadY - DITCH * smooth(0, 1.6, e);
     };
-    T.edgeBase = snow ? -0.25 : -DITCH;
+    T.edgeBase = BANK ? -0.22 : -DITCH;
+    T.inLake = function (x, z, m) {
+      for (const l of lakes) { const dx = x - l.x, dz = z - l.z, r = l.r + (m || 0); if (dx * dx + dz * dz < r * r) return l; }
+      return null;
+    };
     T.groundFrom = function (d, roadY, tH) {
       const e = d - HW;
       if (e < 4) return T.edgeY(e, roadY);
@@ -425,62 +518,163 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     T.notes = notes;
   }
 
-  // ---- Roadside props (trees, rocks, markers, spectators) -----------------
-  // type: 0 pine, 1 broadleaf, 2 rock, 3 cactus, 4 snow pole, 5 chevron, 6 spectator, 7 hay bale
+  // ---- Roadside props (trees, houses, rocks, markers, spectators) ---------------
+  // type: 0 spruce, 1 broadleaf, 2 rock, 3 scots pine, 4 snow pole, 5 chevron, 6 spectator,
+  // 7 hay bale, 8 birch, 9 house, 10 olive, 11 cypress, 12 umbrella pine, 13 vine row,
+  // 14 stone wall, 15 desert shrub, 16 acacia, 17 date palm, 18 route marker, 19 camel,
+  // 20 house (second style)
+  const FLORA = {
+    sweden: { near: 0.5, far: 1000, mix: [[0, 0.8], [8, 0.18], [2, 0.02]], houses: 7, bales: false, crowd: 0.45 },
+    finland: { near: 0.78, far: 1300, mix: [[3, 0.42], [0, 0.3], [8, 0.22], [2, 0.06]], houses: 9, bales: true, crowd: 0.45 },
+    spain: { near: 0.3, far: 950, mix: [[10, 0.36], [12, 0.18], [11, 0.14], [1, 0.12], [2, 0.2]], houses: 8, bales: true, crowd: 0.55 },
+    dakar: { near: 0.07, far: 520, mix: [[15, 0.52], [2, 0.36], [16, 0.12]], houses: 0, bales: false, crowd: 0.2 },
+  };
+  G.FLORA = FLORA;
   function buildProps(T, rnd) {
     const def = T.def, theme = def.theme, n = T.n;
+    const F = FLORA[theme] || FLORA.finland;
     const R = (a, b) => a + (b - a) * rnd();
     const props = [];
     const q = {};
+    const houses = [];
+    const clearOf = (x, z, r) => { for (const h of houses) { const dx = h.x - x, dz = h.z - z; if (dx * dx + dz * dz < r * r) return false; } return true; };
+    const at = (i, side, e) => [T.px[i] - T.tz[i] * side * (HW + e), T.pz[i] + T.tx[i] * side * (HW + e)];
+    const heading = (i) => Math.atan2(T.tx[i], T.tz[i]);
     const tryPlace = (x, z, type, scale, minE) => {
       const near = T.nearest(x, z, q);
       if (near && q.d - HW < minE) return null;
       if (near && (q.s < T.startS + 4 && q.s > T.startS - 30)) return null;
+      if (T.lakes.length && T.inLake(x, z, type === 17 ? -1 : 3)) return null;
       const y = near ? T.groundFrom(q.d, q.roadY, T.terrainH(x, z)) : T.terrainH(x, z);
       const p = { x, y, z, type, scale, rot: R(0, Math.PI * 2), e: near ? q.d - HW : 99 };
       props.push(p);
       return p;
     };
-    const dens = { forest: [0.75, 1300], snow: [0.28, 600], desert: [0.12, 500], tarmac: [0.32, 800] }[theme];
-    const treeType = () => {
-      if (theme === 'forest') return rnd() < 0.86 ? 0 : 1;
-      if (theme === 'snow') return 0;
-      if (theme === 'desert') return rnd() < 0.55 ? 2 : 3;
-      return rnd() < 0.55 ? 1 : 0;
+    const pickType = () => { let t = rnd(); for (const [ty, w] of F.mix) { t -= w; if (t <= 0) return ty; } return F.mix[0][0]; };
+    const sizeFor = (t, far) => (t === 2 ? (far ? R(1, 3.5) : R(0.5, 2.0)) : t === 15 ? R(0.6, 1.4) : far ? R(0.9, 1.5) : R(0.8, 1.35));
+    // thin the trees near a lake so the water shows through from the road
+    const lakeView = (x, z) => T.lakes.length > 0 && !!T.inLake(x, z, 30) && rnd() < 0.6;
+    const addHouse = (x, z, rot) => {
+      const p = tryPlace(x, z, rnd() < 0.5 ? 9 : 20, R(0.92, 1.1), 13);
+      if (!p) return null;
+      p.rot = rot;
+      // stand on the highest corner; the stone plinth fills in below
+      const ax = Math.sin(rot), az = Math.cos(rot);
+      for (const [u, v] of [[-2.6, -3.4], [2.6, -3.4], [-2.6, 3.4], [2.6, 3.4]]) p.y = Math.max(p.y, T.ground(x + az * u + ax * v, z - ax * u + az * v));
+      houses.push(p);
+      return p;
     };
-    // near the road
+
+    // houses first so the trees keep clear of them; one by each lake shore
+    if (F.houses) {
+      for (const l of T.lakes) {
+        const dx = T.px[l.i] - l.x, dz = T.pz[l.i] - l.z, d = Math.hypot(dx, dz) || 1;
+        const r = l.r + 9;
+        addHouse(l.x + (dx / d) * r, l.z + (dz / d) * r, Math.atan2(dx, dz));
+      }
+      for (let k = 0, t = 0; k < F.houses && t < 300; t++) {
+        const i = Math.floor(R(0.05, 0.95) * n), side = rnd() < 0.5 ? -1 : 1;
+        const [x, z] = at(i, side, R(14, 40));
+        if (!clearOf(x, z, 34) || (T.lakes.length && T.inLake(x, z, 12))) continue;
+        if (addHouse(x, z, heading(i) + (rnd() < 0.5 ? 0 : Math.PI / 2))) k++;
+      }
+    }
+    // trees near the road
     for (let i = 4; i < n - 4; i += 3) {
       for (const side of [-1, 1]) {
-        if (rnd() > dens[0]) continue;
+        if (rnd() > F.near) continue;
         const e = 4 + Math.pow(rnd(), 1.6) * 34;
-        const rx = -T.tz[i] * side, rz = T.tx[i] * side;
         const along = R(-1.5, 1.5);
-        const x = T.px[i] + rx * (HW + e) + T.tx[i] * along;
-        const z = T.pz[i] + rz * (HW + e) + T.tz[i] * along;
-        const t = treeType();
-        tryPlace(x, z, t, t === 2 ? R(0.5, 2.0) : R(0.8, 1.35), 3.6);
+        const x = T.px[i] - T.tz[i] * side * (HW + e) + T.tx[i] * along;
+        const z = T.pz[i] + T.tx[i] * side * (HW + e) + T.tz[i] * along;
+        if (!clearOf(x, z, 8) || lakeView(x, z)) continue;
+        const t = pickType();
+        tryPlace(x, z, t, sizeFor(t, false), t === 15 ? 2.5 : 3.6);
       }
     }
     // far scatter for the skyline
-    for (let k = 0; k < dens[1]; k++) {
+    for (let k = 0; k < F.far; k++) {
       const i = Math.floor(R(0, n));
       const side = rnd() < 0.5 ? -1 : 1;
       const e = 36 + Math.pow(rnd(), 0.8) * 150;
       const x = T.px[i] - T.tz[i] * side * (HW + e) + R(-20, 20);
       const z = T.pz[i] + T.tx[i] * side * (HW + e) + R(-20, 20);
-      const t = treeType();
-      tryPlace(x, z, t, t === 2 ? R(1, 3.5) : R(0.9, 1.5), 8);
+      if (!clearOf(x, z, 8)) continue;
+      const t = pickType();
+      tryPlace(x, z, t, sizeFor(t, true), 8);
     }
-    // marker poles along the snow stage
-    if (theme === 'snow') {
+
+    if (theme === 'sweden') {
+      // marker poles on top of the snowbanks
       for (let s0 = 40; s0 < T.finishS + 60; s0 += 32) {
         const i = T.indexAtS(s0);
         for (const side of [-1, 1]) {
-          const x = T.px[i] - T.tz[i] * side * (HW + 1.2), z = T.pz[i] + T.tx[i] * side * (HW + 1.2);
-          props.push({ x, y: T.ground(x, z), z, type: 4, scale: 1, rot: 0, e: 1.2, nocol: true });
+          const [x, z] = at(i, side, 1.9);
+          props.push({ x, y: T.ground(x, z), z, type: 4, scale: 1, rot: 0, e: 1.9, nocol: true });
         }
       }
     }
+    if (theme === 'spain') {
+      // vineyards: blocks of rows square to the road
+      for (let k = 0, t = 0; k < 14 && t < 240; t++) {
+        const i = Math.floor(R(0.04, 0.96) * n), side = rnd() < 0.5 ? -1 : 1;
+        const [cx, cz] = at(i, side, R(20, 60));
+        if (!clearOf(cx, cz, 26)) continue;
+        if (T.nearest(cx, cz, q) && q.d - HW < 16) continue;
+        k++;
+        const a = heading(i) + (rnd() < 0.5 ? 0 : Math.PI / 2) + R(-0.2, 0.2);
+        const ax = Math.sin(a), az = Math.cos(a);
+        const rows = 5 + Math.floor(rnd() * 6), segs = 2 + Math.floor(rnd() * 2);
+        for (let r = 0; r < rows; r++) for (let sg = 0; sg < segs; sg++) {
+          const u = (r - rows / 2) * 2.6, v = (sg - (segs - 1) / 2) * 8.4;
+          const x = cx + az * u + ax * v, z = cz - ax * u + az * v;
+          const p = tryPlace(x, z, 13, 1, 7);
+          if (p) { p.rot = a; p.nocol = true; }
+        }
+      }
+      // dry-stone walls along some of the straights
+      for (const f of T.feats) {
+        if (f.kind !== 'S' || f.len < 40 || rnd() > 0.5) continue;
+        const side = rnd() < 0.5 ? -1 : 1, e = R(5.5, 8);
+        const sEnd = T.s[Math.min(f.i1, n - 1)] - 4;
+        for (let s0 = T.s[f.i0] + 4; s0 < sEnd; s0 += 3) {
+          if (s0 < T.startS + 40 || s0 > T.finishS - 10) continue;
+          const i = T.indexAtS(s0);
+          const [x, z] = at(i, side, e);
+          if (!clearOf(x, z, 6)) continue;
+          const p = tryPlace(x, z, 14, 1, e - 0.6);
+          if (p) { p.rot = heading(i); p.h = 1.0; }
+        }
+      }
+    }
+    if (theme === 'dakar') {
+      // route markers: tall posts with a flag, alternating sides
+      let side = 1;
+      for (let s0 = 60; s0 < T.finishS; s0 += 170) {
+        const i = T.indexAtS(s0);
+        const [x, z] = at(i, side, 2.4);
+        props.push({ x, y: T.ground(x, z), z, type: 18, scale: 1, rot: heading(i), e: 2.4, nocol: true });
+        side = -side;
+      }
+      // camel trains out in the dunes
+      for (let k = 0; k < 4; k++) {
+        const i = Math.floor(R(0.1, 0.9) * n), side2 = rnd() < 0.5 ? -1 : 1;
+        const [cx, cz] = at(i, side2, R(30, 80));
+        const a = R(0, Math.PI * 2), cnt = 3 + Math.floor(rnd() * 4);
+        for (let c = 0; c < cnt; c++) {
+          const p = tryPlace(cx + Math.sin(a) * c * 3.4 + R(-0.6, 0.6), cz + Math.cos(a) * c * 3.4 + R(-0.6, 0.6), 19, R(0.95, 1.05), 20);
+          if (p) p.rot = a + R(-0.3, 0.3);
+        }
+      }
+      // palms round the oasis
+      for (const l of T.lakes) {
+        for (let k = 0; k < 30; k++) {
+          const a = R(0, Math.PI * 2), r = l.r + R(0.5, 14);
+          tryPlace(l.x + Math.cos(a) * r, l.z + Math.sin(a) * r, 17, R(0.85, 1.25), 6);
+        }
+      }
+    }
+
     // chevrons on the outside of tight corners, spectators on the inside of some
     for (const nt of T.notes) {
       if (nt.kind !== 'corner') continue;
@@ -496,14 +690,14 @@ var PR = typeof PR !== 'undefined' ? PR : {};
           const rot = Math.atan2(-T.tx[i], -T.tz[i]);
           props.push({ x, y: T.ground(x, z), z, type: 5, scale: 1, rot, dir: nt.dir, e });
         }
-        if (theme === 'tarmac' || theme === 'forest') {
+        if (F.bales) {
           const i = mid;
           const e = HW + 3.2;
           const x = T.px[i] - T.tz[i] * outSide * e, z = T.pz[i] + T.tx[i] * outSide * e;
-          if (T.nearest(x, z, q) && q.d > HW + 2.5) props.push({ x, y: T.ground(x, z), z, type: 7, scale: 1, rot: Math.atan2(T.tx[i], T.tz[i]), e });
+          if (T.nearest(x, z, q) && q.d > HW + 2.5) props.push({ x, y: T.ground(x, z), z, type: 7, scale: 1, rot: heading(i), e, h: 1.2 });
         }
       }
-      if (nt.grade <= 3 && rnd() < 0.45) {
+      if (nt.grade <= 3 && rnd() < F.crowd) {
         const inSide = nt.dir;
         const count = 4 + Math.floor(rnd() * 7);
         for (let k = 0; k < count; k++) {
@@ -511,6 +705,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
           const e = HW + R(9, 14);
           const x = T.px[i] - T.tz[i] * inSide * e + R(-1, 1), z = T.pz[i] + T.tx[i] * inSide * e + R(-1, 1);
           if (T.nearest(x, z, q) && q.d < HW + 8) continue;
+          if (!clearOf(x, z, 6)) continue;
           const p = tryPlace(x, z, 6, R(0.92, 1.08), 8);
           if (p) { p.rot = Math.atan2(T.px[i] - x, T.pz[i] - z); p.color = Math.floor(rnd() * 8); }
         }
@@ -530,13 +725,26 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     const CC = 8;
     const col = new Map();
     const ck = (ix, iz) => (ix + 8192) * 16384 + (iz + 8192);
-    const RAD = { 0: 0.55, 1: 0.6, 2: 0.9, 3: 0.45, 5: 0.25, 6: 0.35, 7: 0.7 };
+    const RAD = { 0: 0.55, 1: 0.6, 2: 0.9, 3: 0.5, 5: 0.25, 6: 0.35, 7: 0.7, 8: 0.32, 10: 0.55, 11: 0.45, 12: 0.5, 16: 0.4, 17: 0.4, 19: 0.8 };
+    const SCALED = { 0: 1, 1: 1, 2: 1, 3: 1, 8: 1, 10: 1, 11: 1, 12: 1, 16: 1, 17: 1 };
+    const addCol = (c) => {
+      const k = ck(Math.floor(c.x / CC), Math.floor(c.z / CC));
+      let a = col.get(k); if (!a) col.set(k, (a = [])); a.push(c);
+    };
     for (const p of props) {
       if (p.nocol || p.e > 30) continue;
-      const r = p.type === 2 ? RAD[2] * p.scale : RAD[p.type] * (p.type === 0 || p.type === 1 ? p.scale : 1);
-      p.r = r;
-      const k = ck(Math.floor(p.x / CC), Math.floor(p.z / CC));
-      let a = col.get(k); if (!a) col.set(k, (a = [])); a.push(p);
+      const ax = Math.sin(p.rot), az = Math.cos(p.rot);
+      if (p.type === 14) { // a 3 m wall segment is two overlapping circles
+        for (const u of [-0.8, 0.8]) addCol({ x: p.x + ax * u, y: p.y, z: p.z + az * u, r: 0.75, type: 14, h: 1.0 });
+        continue;
+      }
+      if (p.type === 9 || p.type === 20) { // houses: two circles along the long side
+        for (const u of [-1.2, 1.2]) addCol({ x: p.x + ax * u * p.scale, y: p.y, z: p.z + az * u * p.scale, r: 2.3 * p.scale, type: 9 });
+        continue;
+      }
+      if (RAD[p.type] == null) continue;
+      p.r = RAD[p.type] * (SCALED[p.type] ? p.scale : 1);
+      addCol(p);
     }
     T.colliders = function (x, z, fn) {
       const ix = Math.floor(x / CC), iz = Math.floor(z / CC);

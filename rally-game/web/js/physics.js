@@ -44,13 +44,28 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       const e = q.ok ? q.d - G.HW : 99;
       this.e = e;
       let surf;
-      if (e <= 0) surf = T.surface;
-      else if (e < 1.2) surf = T.surface;
+      // the shoulder still counts as road; in Sweden that includes the packed face of the bank
+      const shoulder = T.bank ? 2.2 : 1.2;
+      if (e < shoulder) surf = T.surface;
       else surf = T.offSurface;
       this.onRoad = e <= 0.3;
       this.surf = surf;
-      let mu = surf.mu * (e > 0 && e < 1.2 ? 0.86 : 1);
+      let mu = surf.mu * (e > 0 && e < shoulder ? 0.86 : 1);
       const muLat = mu * P.grip * (surf.loose ? P.loose : 1);
+      // Swedish snowbanks: soft walls that shove the car back toward the road and
+      // scrub speed, so a driver can lean on them through a corner
+      this.bank = 0;
+      if (T.bank && q.ok && !this.air && e > 0.3 && e < 3.6) {
+        const pen = clamp((e - 0.3) / 1.9, 0, 1);
+        const sg = q.side > 0 ? 1 : -1; // outward = right of road for +side
+        const nx = -q.tz * sg, nz = q.tx * sg;
+        const out = this.vx * nx + this.vz * nz;
+        let push = 9 * pen + (out > 0 ? out * 5 * pen : 0);
+        this.vx -= nx * push * dt; this.vz -= nz * push * dt;
+        const k = 1 - (0.25 + 0.5 * pen) * pen * dt;
+        this.vx *= k; this.vz *= k;
+        this.bank = pen * clamp(Math.max(0, out) / 4 + Math.hypot(this.vx, this.vz) / 30, 0, 1);
+      }
 
       const sh = Math.sin(this.h), ch = Math.cos(this.h);
       // forward f = (sh, ch); right r = (-ch, sh)
@@ -172,7 +187,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       for (const off of [P.hit[0], -P.hit[0]]) {
         const cx = this.x + sh2 * off, cz = this.z + ch2 * off, cr = P.hit[1];
         T.colliders(cx, cz, (p) => {
-          if (this.y > p.y + (p.type === 7 ? 1.2 : 6)) return;
+          if (this.y > p.y + (p.h || 6)) return;
           const dx = cx - p.x, dz = cz - p.z, rr = cr + p.r;
           const dd = dx * dx + dz * dz;
           if (dd >= rr * rr || dd < 1e-6) return;
