@@ -847,6 +847,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       const dz = z1 - z0, dy = y1 - y0, len = Math.hypot(dz, dy);
       return painted(new THREE.BoxGeometry(t, len, w).rotateX(Math.atan2(dz, dy)).translate(x, (y0 + y1) / 2, (z0 + z1) / 2), col);
     },
+    // a flat side panel: the outline [[z, y], ...], t thick, at x
+    plate: (pts, t, x, col) => painted(K.extrude(pts, t, 0).translate(x, 0, 0), col),
     // round thing facing forward/back (lamps, exhausts)
     disc: (r, len, x, y, z, col, seg) => painted(new THREE.CylinderGeometry(r, r, len, seg || 12).rotateX(Math.PI / 2).translate(x, y, z), col),
     // half-ring around a wheel, seen from the side
@@ -1065,6 +1067,179 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     },
   };
 
+  // ---- the era cars: one parametric body plus a parts list --------------------------
+  // M (car.model): L length, W width, sill, nose (top of the nose), belt (bottom of the
+  // windows), deck (top of the tail), roof; z of the windscreen base (ws), roof front (rf),
+  // roof rear (rr) and rear window base (rw). A boot shows when rw is well ahead of the tail.
+  // Parts: lamps, spots, pod, grille, bumpers, tails, wing, arches, aero bits, livery pattern.
+  function genericCar(A, P, M, car) {
+    const W = M.W, zf = M.L / 2, zr = -M.L / 2;
+    const sill = M.sill || 0.3, nose = M.nose, belt = M.belt, deck = M.deck != null ? M.deck : belt, roof = M.roof;
+    const ws = M.ws, rf = M.rf, rr = M.rr, rw = M.rw;
+    const has = (k) => (M.parts || []).includes(k);
+    const pat = (k) => (M.pattern || []).includes(k);
+    const boot = rw > zr + 0.3;
+    const roofCol = pat('twotone') ? (P.roof != null ? P.roof : P.accent) : P.body;
+    const wingCol = P.wing != null ? P.wing : M.wingBody ? P.body : BLACK;
+    const bev = 0.05;
+
+    // lower body: side profile, narrowed toward the nose and tail in plan view
+    const lower = [[zr + 0.07, sill], [zr, sill + 0.14], [zr - 0.01, deck - 0.12], [zr + 0.07, deck]];
+    if (boot) lower.push([rw - 0.04, belt - 0.01]);
+    lower.push([ws, belt], [zf - (M.noseRound || 0.18), nose], [zf, nose - 0.1], [zf + 0.01, sill + 0.15], [zf - 0.07, sill]);
+    const nt = M.noseTaper != null ? M.noseTaper : 0.13, tt = M.tailTaper != null ? M.tailTaper : 0.06;
+    const nz = zf - (M.noseLen || 0.55), tz = zr + (M.tailLen || 0.4);
+    const widthAt = (z) => (z > nz ? 1 - nt * ((z - nz) / (zf - nz)) ** 2 : 1) * (z < tz ? 1 - tt * ((tz - z) / (tz - zr)) ** 2 : 1);
+    A.body(painted(K.taper(K.extrude(lower, W - 2 * bev, bev), (y, z) => widthAt(z) * (y > belt - 0.12 ? 1 - 0.05 * G.clamp((y - belt + 0.12) / 0.12, 0, 1) : 1)), P.body));
+
+    // glasshouse: glass with body-coloured pillars, leaning in toward the roof
+    const gw = W - (M.glassIn != null ? M.glassIn : 0.2), tum = M.tumble != null ? M.tumble : 0.14;
+    const g = [painted(K.extrude([[rw, belt - 0.01], [rr, roof], [rf, roof], [ws, belt - 0.01]], gw, 0.03), GLASS)];
+    const bz = M.bp != null ? M.bp : rf - (rf - rr) * 0.55;
+    const pillar = has('blackpillars') ? BLACK : roofCol;
+    for (const sx of [-1, 1]) {
+      const x = sx * (gw / 2 + 0.025);
+      g.push(K.plate([[ws, belt], [rf, roof], [rf - 0.09, roof], [ws - 0.12, belt]], 0.03, x, pillar)); // A
+      if (!has('nob')) g.push(K.beam(bz + 0.04, belt, bz - 0.02, roof, 0.09, 0.03, x, BLACK)); // B
+      const cw = M.cw || 0.22;
+      g.push(K.plate([[rw, belt], [rw + cw * 1.3, belt], [rr + cw * 0.7, roof], [rr, roof]], 0.03, x, pillar)); // C
+    }
+    A.body(K.taper(merge(g), (y) => 1 - tum * G.clamp((y - belt) / (roof - belt), 0, 1)));
+    A.body(K.box(gw * (1 - tum) + 0.05, 0.05, rf - rr + 0.06, 0, roof + 0.015, (rf + rr) / 2, roofCol));
+
+    // wheel arches
+    const Wh = car.wheel, r = Wh.r;
+    const flare = M.arches || 'lip';
+    for (const z of [Wh.zf, Wh.zr]) {
+      for (const sx of [-1, 1]) {
+        const xs = sx * (W / 2);
+        if (flare === 'box' || flare === 'wide') {
+          const out = flare === 'wide' ? 0.07 : 0.05, d = flare === 'wide' ? 0.2 : 0.15;
+          A.body(K.arch(r + 0.02, r + 0.14, d, xs + sx * out, r, z, P.body));
+          A.body(K.box(d, 0.14, 2 * r + 0.3, xs + sx * out, r + 0.36, z, P.body));
+          A.body(K.arch(r + 0.005, r + 0.02, d - 0.01, xs + sx * (out - 0.005), r, z, DARK));
+        } else if (flare === 'lip') {
+          A.body(K.arch(r + 0.02, r + 0.075, 0.08, xs + sx * 0.02, r, z, P.body));
+          A.body(K.arch(r + 0.005, r + 0.02, 0.07, xs + sx * 0.015, r, z, DARK));
+        } else A.body(K.arch(r + 0.005, r + 0.025, 0.06, xs, r, z, DARK));
+        A.body(K.box(0.3, 0.26, 0.03, sx * (Wh.x - 0.04), 0.24, z - r - 0.1, BLACK)); // mud flaps
+      }
+    }
+    if (flare === 'wide' || has('skirts')) for (const sx of [-1, 1]) A.body(K.box(0.08, 0.12, (Wh.zf - Wh.zr) - 2 * r - 0.2, sx * (W / 2 + 0.03), sill + 0.04, (Wh.zf + Wh.zr) / 2, flare === 'wide' ? P.body : BLACK));
+
+    // front end
+    const ly = nose - 0.13, lx = W / 2 * (1 - nt) - 0.2;
+    const lamps = M.lamps || 'round2';
+    for (const sx of [-1, 1]) {
+      if (lamps === 'round2' || lamps === 'round4') {
+        const xs = lamps === 'round4' ? [lx - 0.02, lx - 0.25] : [lx - 0.06];
+        for (const x of xs) {
+          A.body(K.disc(0.1, 0.05, sx * x, ly, zf + 0.0, lamps === 'round4' ? BLACK : CHROME, 14));
+          A.lamp(K.disc(lamps === 'round4' ? 0.075 : 0.085, 0.03, sx * x, ly, zf + 0.025, 0xfff7da, 14));
+        }
+      } else if (lamps === 'rect') {
+        A.body(K.box(0.42, 0.16, 0.04, sx * (lx - 0.12), ly, zf - 0.005, BLACK));
+        A.lamp(K.box(0.38, 0.12, 0.04, sx * (lx - 0.12), ly, zf + 0.012, 0xfff7da));
+      } else if (lamps === 'slim') {
+        A.lamp(K.slab(0.4, 0.03, 0.2, -Math.atan2(nose - belt, zf - ws) * 0.6, sx * (lx - 0.08), nose - 0.02, zf - 0.12, 0xfff7da));
+        A.body(K.slab(0.44, 0.02, 0.24, -Math.atan2(nose - belt, zf - ws) * 0.6, sx * (lx - 0.08), nose - 0.035, zf - 0.12, BLACK));
+      }
+      // mirrors and tail lamps
+      A.body(K.box(0.08, 0.08, 0.14, sx * (W / 2 + 0.02), belt + 0.08, ws - 0.12, M.mirrorBody ? P.body : BLACK));
+      const ty = deck - 0.12, tx = W / 2 * (1 - tt) - 0.2;
+      const tails = M.tails || 'rect';
+      if (tails === 'round') { A.tail(K.disc(0.07, 0.04, sx * tx, ty, zr - 0.02, 0xffffff, 12)); A.tail(K.disc(0.07, 0.04, sx * (tx - 0.2), ty, zr - 0.02, 0xffffff, 12)); }
+      else if (tails === 'vertical') A.tail(K.box(0.12, 0.34, 0.05, sx * (tx + 0.04), deck - 0.2, zr - 0.01, 0xffffff));
+      else if (tails === 'bar') A.tail(K.box(0.5, 0.07, 0.05, sx * (tx - 0.12), ty, zr - 0.01, 0xffffff));
+      else A.tail(K.box(0.34, 0.15, 0.05, sx * (tx - 0.05), ty, zr - 0.01, 0xffffff));
+    }
+    const grille = M.grille || 'black';
+    if (grille === 'chrome') {
+      A.body(K.box(W * 0.5, 0.2, 0.03, 0, ly - 0.02, zf + 0.0, CHROME));
+      A.body(K.box(W * 0.46, 0.15, 0.03, 0, ly - 0.02, zf + 0.008, DARK));
+      for (const y of [ly - 0.06, ly + 0.02]) A.body(K.box(W * 0.46, 0.015, 0.03, 0, y, zf + 0.016, CHROME));
+    } else if (grille === 'mesh') {
+      A.body(K.box(W * 0.56, 0.24, 0.04, 0, sill + 0.24, zf + 0.004, DARK));
+      A.body(K.box(W * 0.3, 0.06, 0.04, 0, ly + 0.03, zf - 0.004, DARK));
+    } else if (grille === 'black') A.body(K.box(W * 0.42, 0.11, 0.03, 0, ly, zf + 0.003, DARK));
+    else if (grille === 'slot') A.body(K.box(W * 0.3, 0.05, 0.03, 0, ly + 0.02, zf + 0.003, DARK));
+    const bump = M.bumpers || 'black';
+    if (bump === 'chrome') {
+      A.body(K.box(W * 0.9, 0.06, 0.07, 0, sill + 0.06, zf + 0.04, CHROME));
+      A.body(K.box(W * 0.9, 0.06, 0.07, 0, sill + 0.06, zr - 0.04, CHROME));
+    } else if (bump === 'black') {
+      A.body(K.box(W * 0.96, 0.16, 0.1, 0, sill + 0.08, zf + 0.02, BLACK));
+      A.body(K.box(W * 0.96, 0.16, 0.1, 0, sill + 0.08, zr - 0.02, BLACK));
+    } else A.body(K.box(W * 0.6, 0.1, 0.04, 0, sill + 0.08, zf + 0.012, DARK)); // body-colour bumper: lower intake
+    A.body(K.disc(0.045, 0.14, -W * 0.28, sill + 0.06, zr - 0.04, 0x55585d, 8)); // exhaust
+    if (has('splitter')) A.body(K.box(W * 0.94, 0.03, 0.2, 0, sill - 0.02, zf - 0.02, BLACK));
+    if (has('canards')) for (const sx of [-1, 1]) A.body(K.slab(0.22, 0.02, 0.18, 0.2, sx * (W / 2 - 0.08), sill + 0.22, zf - 0.08, BLACK));
+    if (has('diffuser')) A.body(K.box(W * 0.8, 0.12, 0.12, 0, sill + 0.02, zr + 0.02, BLACK));
+    // rally spot lamps: on the bumper or in a pod on the bonnet
+    const spots = M.spots || 0;
+    for (let k = 0; k < spots; k++) {
+      const x = (k - (spots - 1) / 2) * (spots > 2 ? 0.34 : 0.62);
+      A.body(K.disc(0.1, 0.1, x, sill + 0.28, zf + 0.07, BLACK, 14));
+      A.lamp(K.disc(0.085, 0.03, x, sill + 0.28, zf + 0.125, 0xfff1b0, 14));
+    }
+    if (has('pod')) {
+      const zp = zf - 0.32, yp = nose + (belt - nose) * 0.18 + 0.1;
+      A.body(K.box(W * 0.74, 0.2, 0.16, 0, yp, zp, M.podBody ? P.body : BLACK));
+      for (let k = 0; k < 4; k++) A.lamp(K.disc(0.075, 0.03, (k - 1.5) * 0.3, yp, zp + 0.09, 0xfff1b0, 12));
+    }
+    const hoodAng = Math.atan2(belt - nose, ws - (zf - 0.18)); // bonnet slope
+    const onHood = (t) => [zf - 0.18 + (ws - zf + 0.18) * t, nose + (belt - nose) * t];
+    if (has('hoodvents')) for (const sx of [-1, 1]) { const [z, y] = onHood(0.45); A.body(K.slab(0.32, 0.015, 0.3, -hoodAng, sx * 0.3, y + 0.012, z, DARK)); }
+    if (has('scoop')) { const [z, y] = onHood(0.55); A.body(K.box(0.44, 0.08, 0.36, 0, y + 0.04, z, P.body)); A.body(K.box(0.36, 0.05, 0.02, 0, y + 0.05, z + 0.18, DARK)); }
+    if (has('roofvent')) { A.body(K.box(0.34, 0.07, 0.24, 0, roof + 0.07, rf - 0.18, roofCol)); A.body(K.box(0.28, 0.04, 0.02, 0, roof + 0.07, rf - 0.06, DARK)); }
+    if (has('sideintake')) for (const sx of [-1, 1]) A.body(K.box(0.04, 0.24, 0.32, sx * (W / 2 + 0.005), belt - 0.22, rr - 0.25, DARK));
+
+    // wings
+    const wing = M.wing || 'none';
+    if (wing === 'lip') A.body(K.slab(W * 0.8, 0.04, 0.16, 0.1, 0, deck + 0.03, zr + 0.14, wingCol));
+    else if (wing === 'duck') A.body(K.slab(W * 0.84, 0.04, 0.3, -0.35, 0, deck + 0.07, zr + 0.12, P.body));
+    else if (wing === 'roof') A.body(K.slab(gw * (1 - tum) + 0.06, 0.05, 0.36, -0.12, 0, roof - 0.01, rr - 0.14, wingCol));
+    else if (wing === 'tail' || wing === 'whale' || wing === 'quattro') {
+      const big = wing !== 'tail', h = wing === 'whale' ? 0.34 : wing === 'quattro' ? 0.22 : 0.2, zw = zr + (boot ? 0.28 : 0.22);
+      A.body(K.slab(W * (big ? 0.96 : 0.86), 0.05, big ? 0.38 : 0.28, 0.08, 0, deck + h, zw, wingCol));
+      for (const sx of [-1, 1]) {
+        if (big) A.body(K.box(0.03, h + 0.04, 0.4, sx * W * 0.48, deck + h / 2 + 0.02, zw, wingCol));
+        else A.body(K.box(0.05, h, 0.12, sx * W * 0.3, deck + h / 2, zw, BLACK));
+      }
+      if (wing === 'whale') A.body(K.slab(W * 0.9, 0.04, 0.22, -0.2, 0, deck + 0.06, zr + 0.18, wingCol));
+    } else if (wing === 'wrc' || wing === 'big') {
+      const big = wing === 'big', zw = rr - (big ? 0.42 : 0.3), yw = roof + (big ? 0.02 : -0.04);
+      A.body(K.slab(W * (big ? 0.98 : 0.86), 0.05, big ? 0.46 : 0.36, 0.1, 0, yw, zw, wingCol));
+      for (const sx of [-1, 1]) A.body(K.box(0.03, big ? 0.34 : 0.24, big ? 0.5 : 0.38, sx * W * (big ? 0.49 : 0.43), yw - (big ? 0.12 : 0.08), zw, wingCol));
+      if (big) A.body(K.box(0.2, 0.22, 0.06, 0, yw - 0.12, zw + 0.12, BLACK)); // swan-neck mount
+    }
+
+    // livery
+    const zm0 = tz + 0.05, zm1 = nz - 0.05, zmc = (zm0 + zm1) / 2, zml = zm1 - zm0;
+    const sideX = (sx) => sx * (W / 2 + 0.004);
+    for (const sx of [-1, 1]) {
+      if (pat('side')) {
+        A.body(K.box(0.012, 0.14, zml, sideX(sx), (sill + belt) / 2 + 0.06, zmc, P.accent));
+        A.body(K.box(0.012, 0.04, zml, sideX(sx), (sill + belt) / 2 - 0.05, zmc, P.accent2));
+      }
+      if (pat('lower')) A.body(K.box(0.012, 0.16, zml, sideX(sx), sill + 0.1, zmc, P.accent2));
+      if (pat('sweep')) {
+        A.body(K.beam(ws + 0.1, sill + 0.08, rr - 0.1, belt - 0.06, 0.2, 0.012, sideX(sx), P.accent));
+        A.body(K.beam(ws + 0.3, sill + 0.06, rr + 0.1, belt - 0.2, 0.07, 0.012, sideX(sx) + sx * 0.001, P.accent2));
+      }
+      if (pat('band')) A.body(K.box(0.012, belt - sill - 0.12, 0.5, sideX(sx), (sill + belt) / 2, bz - 0.1, P.accent));
+    }
+    if (pat('stripes')) {
+      for (const sx of [-1, 1]) {
+        const [z, y] = onHood(0.5);
+        A.body(K.slab(0.13, 0.012, Math.hypot(ws - zf + 0.18, belt - nose) * 0.9, -hoodAng, sx * 0.1, y + 0.012, z, sx > 0 ? P.accent : P.accent2));
+        A.body(K.box(0.13, 0.012, rf - rr, sx * 0.1, roof + 0.045, (rf + rr) / 2, sx > 0 ? P.accent : P.accent2));
+      }
+    }
+    if (pat('bonnet')) { const [z, y] = onHood(0.5); A.body(K.slab(W * 0.7, 0.012, Math.hypot(ws - zf + 0.18, belt - nose) * 0.92, -hoodAng, 0, y + 0.01, z, P.accent2)); }
+    A.number(W / 2 + 0.012, (sill + belt) / 2 + 0.02, M.numZ != null ? M.numZ : (ws + bz) / 2 - 0.05, M.numS || 0.4);
+  }
+
   // wheels: tyre, rim and spokes, by style
   function wheelGeometry(spec, P, ghost) {
     const { r } = spec;
@@ -1092,12 +1267,14 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     const mat = (o) => { const m = ghost ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false }) : new THREE.MeshLambertMaterial(o); mats.push(m); return m; };
 
     const bodyGeos = [], lampGeos = [], tailGeos = [], numbers = [];
-    BUILDERS[car.id]({
+    const A = {
       body: (g) => bodyGeos.push(g),
       lamp: (g) => lampGeos.push(g),
       tail: (g) => tailGeos.push(g),
       number: (x, y, z, s) => numbers.push([x, y, z, s]),
-    }, P);
+    };
+    if (BUILDERS[car.id]) BUILDERS[car.id](A, P);
+    else genericCar(A, P, car.model, car);
     body.add(new THREE.Mesh(merge(bodyGeos), mat({ vertexColors: true })));
     const lampMat = ghost ? mat({}) : new THREE.MeshBasicMaterial({ vertexColors: true });
     if (!ghost) mats.push(lampMat);

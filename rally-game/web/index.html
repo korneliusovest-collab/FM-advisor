@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Pacenote Rally</title>
-<meta name="claude:search" content="A 3D rally racing game for phones and browsers: drive eight point-to-point special stages in four rallies (Swedish snow and ice between snowbanks and frozen lakes, Finnish forest gravel with big jumps and lakes, Spanish mountain tarmac through vineyards and olive groves, and Dakar-style sand pistes past dunes, camels and an oasis) against the clock while a co-driver reads pace notes aloud. Pick one of four low-poly rally cars (a club hatchback, a classic 1960s Mini, a four-wheel-drive Group B 205 T16 and a red mid-engined Group B coupé), each with its own handling and paint schemes, then steer with touch buttons or the keyboard as it slides, jumps crests and kicks up dust; beat your ghost car and earn gold, silver or bronze. Arcade time-trial racing in the spirit of classic rally games.">
+<meta name="claude:search" content="A 3D rally racing game for phones and browsers with a co-driver reading pace notes aloud. Sixteen point-to-point special stages in four rallies: Swedish snow and ice between snowbanks and frozen lakes, Finnish forest gravel with big jumps, Spanish mountain tarmac with hairpins and vineyards, and Dakar-style Sahara sand past dunes and an oasis. Drive single stages for gold, silver or bronze against your ghost, run a full four-stage rally against nine computer crews, or build a custom rally from three to five stages. Twenty-five low-poly cars in nine classes from 1960s saloons through 1970s rear-drive cars, Group B, Group A and World Rally Cars to 2020s hybrids, with leaderboards per class. A career earns XP from rally finishes and unlocks each era of cars with enough XP and a podium in the era before.">
 <meta name="theme-color" content="#121316">
 <style>
 @font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2");font-weight:800;font-style:italic;font-display:swap}
@@ -27,10 +27,11 @@ button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}
 .btn:active{transform:translateY(1px)}
 
 /* ---------- menu ---------- */
-#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:20px;
   padding:calc(18px + var(--st)) calc(22px + var(--sr)) calc(16px + var(--sb)) calc(22px + var(--sl));
   background:linear-gradient(90deg,rgba(10,11,13,.82) 0%,rgba(10,11,13,.5) 46%,rgba(10,11,13,0) 70%)}
-.menu-l{display:flex;flex-direction:column;gap:10px;min-height:0}
+.menu-l{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+.menu-l::-webkit-scrollbar{display:none}
 .logo{margin:0;font:var(--disp);font-size:clamp(38px,7.2vw,64px);line-height:.95;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .logo span{display:block;font-size:.42em;letter-spacing:.02em;color:rgba(255,255,255,.85);margin-top:4px}
 .stages{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:2px}
@@ -86,6 +87,57 @@ body.portrait .rally{grid-template-columns:minmax(0,1fr);justify-items:center;te
 body.portrait .rally .flag{grid-row:auto}
 body.portrait .rally .rm{display:none}
 
+/* career, modes, rally and custom panels */
+.career{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;background:rgba(12,13,15,.62);border-radius:6px;padding:6px 10px 7px}
+.career b{font:var(--disp);font-size:21px;line-height:1;color:#ffd400}
+.career span{font-size:14px;color:#d6d8dc;line-height:1.2}
+.career em{font-style:normal;color:#fff}
+.career i{grid-column:1/3;display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
+.career s{display:block;height:100%;background:#ffd400;text-decoration:none}
+.modes{display:flex;background:rgba(12,13,15,.62);border-radius:6px;padding:3px;gap:3px;flex:none}
+.modes button{flex:1;min-height:40px;border-radius:4px;font:var(--disp);font-size:19px;color:#d6d8dc}
+.modes button.sel{background:var(--paper);color:var(--ink)}
+.rallies,.stages,.rlist,.cgrid,.career{flex:none}
+.rlist{display:flex;flex-direction:column;gap:5px}
+.rrow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;padding:6px 10px;border-radius:6px;background:var(--paper);color:var(--ink);min-height:42px}
+.rrow .no{font:var(--disp);font-size:18px;color:var(--red)}
+.rrow .nm{font:var(--disp);font-size:21px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .meta{font-size:14px;color:var(--mute);white-space:nowrap}
+.rrow.sel{background:var(--ink);color:#fff;box-shadow:inset 0 0 0 3px var(--red)}
+.rrow.sel .meta{color:#b9bbc0}
+.rrow.done .no{color:#18794e}
+.rrow.done.sel .no{color:#5dff9b}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ccol{display:flex;flex-direction:column;gap:4px}
+.ch{display:flex;align-items:center;gap:6px;font:var(--disp);font-size:17px;padding:0 2px}
+.ch .flag{width:20px;height:13px;border-radius:2px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.chip{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:5px;text-align:left;padding:4px 5px;border-radius:6px;background:rgba(247,246,242,.92);color:var(--ink);min-height:42px}
+.chip .no{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:var(--disp);font-size:15px;box-shadow:inset 0 0 0 2px #bdbab2}
+.chip .nm{font-size:14px;line-height:1.1;overflow-wrap:anywhere;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.chip.on{background:var(--ink);color:#fff}
+.chip.on .no{background:var(--red);color:#fff;box-shadow:none}
+.chip.sel{box-shadow:inset 0 0 0 2px #ffd400}
+.boardline{margin:6px 0 0!important;font-size:15px!important;color:#c9cbd0!important}
+.boardline b{color:#fff}
+.link{color:#ffd400;text-decoration:underline;padding:0;font-size:15px}
+.classes{display:flex;gap:3px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+.classes::-webkit-scrollbar{display:none}
+.cls{flex:1 0 auto;min-width:36px;min-height:34px;padding:4px 6px;border-radius:5px;background:rgba(255,255,255,.12);font-size:15px;color:#e6e7ea;white-space:nowrap}
+.cls.sel{background:var(--paper);color:var(--ink)}
+.cls.locked{color:rgba(255,255,255,.5)}
+.cls.locked.sel{color:#6b6d72}
+.lk{width:9px;height:11px;margin-right:3px;vertical-align:-1px}
+.garage.locked #carName{opacity:.65}
+.garage.locked .car-blurb{color:#ffd400;display:block!important}
+.garage.fixed .classes,.garage.fixed .car-row .ico{opacity:.35}
+#btnStart:disabled{background:#4a4c51;color:#c9cbd0;cursor:default}
+.menu-msg{position:fixed;left:50%;bottom:calc(90px + var(--sb));transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:8px 14px;border-radius:6px;font:var(--disp);font-size:21px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:6;white-space:nowrap}
+.menu-msg.show{opacity:1}
+body.portrait #menu{overflow-y:auto;touch-action:pan-y;grid-template-rows:max-content;grid-auto-rows:max-content}
+body.portrait .menu-l{overflow:visible}
+body.portrait .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.portrait #btnStart{position:sticky;bottom:calc(6px + var(--sb));z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+
 /* ---------- panels (settings, pause, results) ---------- */
 .modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,9,11,.55);padding:16px;z-index:5}
 .panel{width:min(440px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:var(--paper);color:var(--ink);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
@@ -114,6 +166,19 @@ body.portrait .rally .rm{display:none}
   .panel.wide{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:18px;width:min(780px,100%);align-items:start}
   .panel.wide .bigtime{font-size:56px}
 }
+.panel h3.bh{margin:0;font:var(--disp);font-size:21px}
+.panel .res-l h2{font-size:30px}
+.standings{border-collapse:collapse;width:100%;font-size:16px}
+.standings td{padding:3px 4px;border-top:1px solid #dedbd3;vertical-align:middle}
+.standings td:first-child{width:26px;font:var(--disp);font-size:17px;color:var(--mute)}
+.standings td b{display:block;font-weight:600;line-height:1.1}
+.standings td small{display:block;font-size:13px;color:var(--mute);line-height:1.1}
+.standings td:nth-child(3),.standings td:nth-child(4){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.standings tr.you td{background:#fff0b0}
+.standings tr.now td{background:#ffe066}
+.pos{margin:0;font-size:19px}
+.pos.big{font:var(--disp);font-size:27px}
+.unlock{margin:0;padding:8px 10px;border-radius:6px;background:#18794e;color:#fff;font-size:17px}
 .actions .btn{flex:1 1 auto}
 
 /* ---------- HUD ---------- */
@@ -181,6 +246,7 @@ body.portrait .note{left:12px;transform:none}
   .logo{font-size:44px}.rally{padding:4px 6px;min-height:40px}.rally .rn{font-size:16px}.stage{padding:6px 8px}.stage .nm{font-size:19px}.stage .meta,.stage .bt{font-size:13px}
   .stage-info{padding:8px 12px}.stage-info h2{font-size:24px}.stage-info p{font-size:14px;margin:2px 0 4px}
   .car-blurb{display:none}.car-id h2{font-size:24px}.garage{gap:4px;padding:6px 10px 8px}
+  .logo span{display:none}.career span{font-size:13px}.modes button{min-height:36px;font-size:17px}.rrow{min-height:38px;padding:4px 10px}.chip{min-height:38px;padding:3px 6px}.cls{min-height:30px}
   #btnStart{min-height:50px;font-size:24px}
 }
 </style>
@@ -190,14 +256,17 @@ body.portrait .note{left:12px;transform:none}
 
 <section id="menu" class="hidden">
   <div class="menu-l">
-    <h1 class="logo">Pacenote Rally<span>Four rallies. Eight stages. One co-driver.</span></h1>
+    <h1 class="logo">Pacenote Rally<span>Four rallies. Sixteen stages. Twenty-five cars.</span></h1>
+    <div id="career" class="career" aria-live="polite"></div>
+    <div id="modes" class="modes" role="tablist" aria-label="Mode"><button data-m="stage" role="tab">Single stage</button><button data-m="rally" role="tab">Rally</button><button data-m="custom" role="tab">Custom rally</button></div>
     <div id="rallies" class="rallies" role="tablist" aria-label="Rally"></div>
     <div id="stages" class="stages"></div>
     <div id="stageInfo" class="stage-info"></div>
     <p class="hint-rot">Turn your phone sideways for the best view.</p>
   </div>
   <div class="menu-r">
-    <div class="garage">
+    <div id="garage" class="garage">
+      <div id="classes" class="classes" aria-label="Car class"></div>
       <div class="car-row">
         <button id="carPrev" class="ico" aria-label="Previous car"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5 8 12l7.5 7z"/></svg></button>
         <div class="car-id"><h2 id="carName"></h2><p id="carMeta"></p></div>
@@ -264,11 +333,14 @@ body.portrait .note{left:12px;transform:none}
 
 <section id="results" class="modal hidden"><div class="panel wide" id="resBody"></div></section>
 
+<div id="menuMsg" class="menu-msg" role="status"></div>
 <div id="loading" class="loading">Building stage…</div>
 
 <script src="lib/three.min.js"></script>
 <script src="js/track.js"></script>
 <script src="js/cars.js"></script>
+<script src="js/pars.js"></script>
+<script src="js/rally.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/world.js"></script>

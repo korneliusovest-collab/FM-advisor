@@ -1,6 +1,6 @@
 # Pacenote Rally
 
-A 3D rally time-trial game for Android. There are four rallies with two special stages each (Swedish snow, Finnish gravel, Spanish tarmac and Dakar-style desert sand) and four cars to drive them in. A co-driver reads the pace notes aloud, and you race a ghost of your best run.
+A 3D rally game for Android. There are four rallies with four special stages each (Swedish snow, Finnish gravel, Spanish tarmac and Dakar-style desert sand) and 25 cars in nine classes, from 1960s saloons to 2020s hybrids. A co-driver reads the pace notes aloud. Drive single stages against your ghost, or full rallies against nine computer crews, and work your way up through the eras in the career.
 
 ## Install on an Android phone
 
@@ -10,31 +10,60 @@ A 3D rally time-trial game for Android. There are four rallies with two special 
 
 The APK is signed with a local debug key, so it is fine for sideloading. To publish on Google Play, sign it with your own release key first (see `android/app/build.gradle`).
 
-## Rallies and stages
+## Modes
 
-Pick the rally with the tabs on the menu, then one of its two stages.
+The tabs at the top of the menu pick the mode.
+
+- **Single stage.** Pick a rally, then one of its stages. You race a ghost of your best run, and earn gold, silver or bronze against the stage's target time. The stage card shows where your best time ranks in your car's class.
+- **Rally.** Pick a country and drive its four stages in order, against nine computer crews in cars of the same class. The lowest total time wins. After each stage you see the stage order and the overall standings. Restarting a stage, or quitting in the middle of one, costs 10 seconds. You can quit to the menu between stages; the rally is saved, even if you close the app, and *Continue* picks it up. *Retire* abandons it.
+- **Custom rally.** Tap 3 to 5 stages from any of the four countries, in the order you want to drive them. It then runs like a rally.
+
+The other crews and their names are made up. Their times come from each car's target time on each stage, with their own pace, some day-to-day form and now and then a problem (a spin or a puncture). *Settings → Rival crews* makes them slower (Easy) or faster (Hard).
+
+## Career
+
+You start with the Club Hatch and the 1960s cars. Every rally you finish earns XP: 300 for a win down to 50 for tenth, scaled by the number of stages, plus 25 for each stage you win. Each era opens when you have enough XP **and** a top-three rally finish in the era before:
+
+| Era | XP | Podium needed in |
+| --- | --- | --- |
+| 1970s | 300 | 1960s |
+| Group B | 800 | 1970s |
+| Group A | 1,400 | Group B |
+| 1990s | 2,100 | Group A |
+| 2000s | 2,900 | 1990s |
+| 2010s | 3,800 | 2000s |
+| 2020s | 4,800 | 2010s |
+
+The bar at the top of the menu shows your XP and what the next era still needs. Locked cars can be looked at in the garage but not driven. *Settings → Cars → All open* unlocks everything for free play; your XP still counts.
+
+## Rallies and stages
 
 | Rally | Stages | Surface | What makes it different |
 | --- | --- | --- | --- |
-| Sweden | Granberget, Isjön | Packed snow and ice | Snowbanks on both sides push you back onto the road, so you can lean on them through corners. Deep snow beyond them. Spruce forest, frozen lakes, red cottages and marker poles. |
-| Finland | Kuusijärvi, Mäkikylä | Light sandy gravel | Fast and flowing, with lots of blind crests and the biggest jumps. Pine and birch forest, lakes and wooden houses. |
-| Spain | Coll de la Vinya, Serra de les Oliveres | Asphalt | Lots of grip and lots of hairpins. Dry-stone walls along the straights, vineyards, olive groves, cypresses and farmhouses. |
-| Sahara | Erg Rouge, Piste de l'Oasis | Sand piste | Long and very fast between the dunes, with big jumps. Leave the piste and the soft sand slows you down. Route markers, camels and a palm oasis. |
+| Sweden | Granberget, Isjön, Vargåsen, Snöbacka | Packed snow and ice | Snowbanks on both sides push you back onto the road, so you can lean on them through corners. Deep snow beyond them. Spruce forest, frozen lakes, red cottages and marker poles. |
+| Finland | Kuusijärvi, Mäkikylä, Harjunmäki, Lahdenperä | Light sandy gravel | Fast and flowing, with lots of blind crests and the biggest jumps. Pine and birch forest, lakes and wooden houses. |
+| Spain | Coll de la Vinya, Serra de les Oliveres, Pas de l'Àliga, Riu de Montsant | Asphalt | Lots of grip and lots of hairpins. Dry-stone walls along the straights, vineyards, olive groves, cypresses and farmhouses. |
+| Sahara | Erg Rouge, Piste de l'Oasis, Hamada Noire, Oued Zerga | Sand piste | Long and very fast between the dunes, with big jumps. Leave the piste and the soft sand slows you down. Route markers, camels and a palm oasis. |
 
 The stage names are made up. Each stage is generated from a seed in `web/js/track.js`, so the same stage comes out every time.
 
 ## Cars
 
-Pick the car on the menu with the ◀ ▶ arrows, and tap a swatch to change its paint. Each car keeps its own best times, ghosts and medal targets.
+Pick a class with the chips at the top of the garage, step through the cars with the ◀ ▶ arrows, and tap a swatch to change the paint. Each car keeps its own best times, ghosts and medal targets. Leaderboards and rally fields are per class, so you only race comparable cars.
 
-| Car | Drive | Character | Paint schemes |
-| --- | --- | --- | --- |
-| Club Hatch | FWD | Balanced and forgiving; the original car | Arctic, Hornet, Ember, Moss |
-| Morris Mini | FWD | Light, short and very nimble, but slow on the straights | Monte (red, white roof), Racing green, Snowberry |
-| Peugeot 205 T16 | 4WD turbo | Group B: huge traction and pull on loose surfaces, turbo whistle | Works (white with blue, yellow and red stripes), Midnight, Graphite |
-| Fulmine B | RWD | Original red mid-engined Group B wedge: fastest on tarmac, tail-happy on throttle | Rosso, Bianco, Giallo |
+| Class | Cars |
+| --- | --- |
+| Club | Club Hatch (FWD, the original car) |
+| 1960s | Morris Mini (FWD), Saab 96 (FWD), Lotus Cortina (RWD) |
+| 1970s | Ford Escort RS1800 (RWD), Lancia Stratos (RWD, mid-engined), Alpine A110 (RWD, rear-engined) |
+| Group B | Peugeot 205 T16 (4WD turbo), Fulmine B (RWD, a made-up red mid-engined wedge), Audi Quattro S1 (4WD turbo) |
+| Group A | Lancia Delta Integrale, Toyota Celica GT-Four, Ford Escort RS Cosworth (all 4WD turbo) |
+| 1990s | Subaru Impreza WRC, Mitsubishi Lancer Evo VI, Toyota Corolla WRC |
+| 2000s | Peugeot 206 WRC, Citroën Xsara WRC, Ford Focus RS WRC |
+| 2010s | Citroën DS3 WRC, Volkswagen Polo R WRC, Toyota Yaris WRC |
+| 2020s | Toyota GR Yaris Rally1, Hyundai i20 N Rally1, Ford Puma Rally1 |
 
-The models are low-poly likenesses with no badges or sponsor logos. The Mini and 205 names belong to their trademark owners, so rename those two (in `web/js/cars.js`) or get permission before publishing the game on Google Play.
+Later eras have more power, grip and traction. Rear-drive cars step out under power; the four-wheel-drive turbo cars pull hard out of corners. The models are low-poly likenesses with plain paint schemes: no badges, sponsor logos or real team liveries. The car names belong to their trademark owners, so rename the cars (in `web/js/cars.js`) or get permission before publishing the game on Google Play.
 
 ## How to play
 
@@ -62,15 +91,19 @@ web/            The game itself (plain HTML + JavaScript, three.js r159)
   index.html    Screens, HUD and styles
   js/track.js   The rallies and stages, and the stage generator: road, elevation,
                 lakes, pace notes, roadside props (no rendering)
-  js/cars.js    The cars: names, paint schemes, handling numbers, engine sound
+  js/cars.js    The cars and classes: names, paint schemes, handling, engine sound,
+                body shape for the shared car model
+  js/pars.js    Target times per car and stage (generated by tools/sim.js cars)
+  js/rally.js   Rallies against computer crews, class leaderboards, career and XP
   js/physics.js Car handling model (no rendering)
   js/world.js   3D scene: each region's look, terrain, road, lakes, trees and
-                buildings, car models, dust, skid marks
+                buildings, car models (bespoke ones, plus one parametric model
+                for the era cars), dust, skid marks
   js/audio.js   Synthesised engine, gravel, skid and crash sounds
   js/game.js    Game loop, controls, camera, co-driver, menus, saving
 android/        Android app: a full-screen WebView that ships web/ as its assets
                 and adds the phone's text-to-speech, vibration and back button
-tools/sim.js    Headless test: builds every stage and drives it with a bot
+tools/sim.js    Headless test: builds every stage, drives it with a bot, makes pars.js
 release/        Built APK
 ```
 
@@ -92,7 +125,7 @@ Serve the `web` folder and open it:
 ```sh
 cd web && python3 -m http.server 8000   # then open http://localhost:8000
 node tools/sim.js                       # stage + handling checks, prints bot times
-node tools/sim.js cars                  # every car on every stage, and their medal targets
+node tools/sim.js cars                  # every car on every stage (4 at a time); rewrites web/js/pars.js
 ```
 
 ## Credits

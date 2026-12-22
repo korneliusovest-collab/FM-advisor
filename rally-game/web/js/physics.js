@@ -194,7 +194,14 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       const eNow = q.ok ? q.d - G.HW : 99;
       const off = q.ok ? (ground - q.roadY) * (1 - G.smooth(4, 10, eNow)) : 0;
       const base = ground - off;
-      const gv = this.gy == null ? 0 : (base - this.gy) / dt; // how fast the ground under the car rises
+      let gv = this.gy == null ? 0 : (base - this.gy) / dt; // how fast the ground under the car rises
+      // a sudden step (the nearest road switching to another branch close by, a
+      // wall of terrain) is not a slope: carry the body with it, don't fire it upward
+      if (this.gy != null && Math.abs(base - this.gy) > 0.35) {
+        if (!this.air && this.yb != null) this.yb += base - this.gy;
+        gv = 0;
+      }
+      gv = clamp(gv, -14, 14);
       this.gy = base;
       if (this.air) {
         this.airTime += dt;

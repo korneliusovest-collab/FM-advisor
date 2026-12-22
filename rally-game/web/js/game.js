@@ -23,16 +23,26 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   let CAR = G.carById(S.car);
   const paintOf = (c) => c.paints[clamp(S.paints[c.id] | 0, 0, c.paints.length - 1)];
   // best times are kept per car; the original car keeps the old keys
-  const bestKey = (id) => (CAR.id === 'hatch' ? id : id + '@' + CAR.id);
+  const keyFor = (id, c) => (c.id === 'hatch' ? id : id + '@' + c.id);
+  const bestKey = (id) => keyFor(id, CAR);
 
-  // Target times per car from the test driver (node tools/sim.js cars); medals are measured against these.
-  const PAR = {
-    hatch: { granberget: 131.5, isjon: 131.7, kuusijarvi: 112.1, makikyla: 112.7, vinya: 117.1, oliveres: 122.2, ergrouge: 131.3, oasis: 124.7 },
-    mini: { granberget: 134.1, isjon: 134.1, kuusijarvi: 116.4, makikyla: 116.8, vinya: 121.7, oliveres: 126.7, ergrouge: 136.5, oasis: 128.1 },
-    p205: { granberget: 126.6, isjon: 126.7, kuusijarvi: 107.6, makikyla: 108.3, vinya: 113.7, oliveres: 119, ergrouge: 126.3, oasis: 120.1 },
-    fulmine: { granberget: 131, isjon: 131.4, kuusijarvi: 110.9, makikyla: 113.4, vinya: 112.4, oliveres: 117.4, ergrouge: 130.1, oasis: 123.6 },
-  };
-  const par = (id) => (PAR[CAR.id] || PAR.hatch)[id];
+  // career, the rally in progress and the menu's choices
+  store.career = Object.assign(G.newCareer(), store.career || {});
+  const career = store.career;
+  let run = store.run && store.run.stages && store.run.field ? store.run : null;
+  store.run = run;
+  if (!['stage', 'rally', 'custom'].includes(S.mode)) S.mode = 'stage';
+  if (!G.RALLIES.some((r) => r.id === S.rally)) S.rally = G.RALLIES[0].id;
+  S.custom = Array.isArray(S.custom) ? S.custom.filter((id) => G.STAGES.some((d) => d.id === id)).slice(0, 5) : [];
+  if (!G.DIFFICULTY[S.diff]) S.diff = 'normal';
+  S.allCars = !!S.allCars;
+  S.lastCar = S.lastCar || {};
+  const isOpen = (c) => G.classOpen(career, c.cls, S.allCars);
+  const clsName = (id) => G.classById(id).name;
+  let raceRun = null; // the rally this race belongs to, or null for a single stage
+
+  // Target times per car and stage from the test driver (pars.js, made by node tools/sim.js cars)
+  const par = (id) => G.parFor(CAR.id, id);
   const MEDALS = [['Gold', 1.04, '#f2c230'], ['Silver', 1.15, '#c9ced6'], ['Bronze', 1.3, '#c27a45']];
   const medalFor = (id, t) => { for (const m of MEDALS) if (t <= par(id) * m[1]) return m; return null; };
 
@@ -492,13 +502,22 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     steerState.v = 0;
     fx.clear(); skids.clear();
     raceT = 0; penalty = 0; progress = T.carS; splitTimes = []; noteIdx = 0; offT = 0; wrongT = 0; stuckT = 0;
+    // in a rally, starting a stage again (restart, or after quitting mid-stage) costs 10 s
+    let restarted = false;
+    if (raceRun) {
+      raceRun.pen = raceRun.pen || [];
+      if (raceRun.inStage) { raceRun.pen[raceRun.idx] = (raceRun.pen[raceRun.idx] || 0) + 10; restarted = true; }
+      raceRun.inStage = true; save();
+      penalty = raceRun.pen[raceRun.idx] || 0;
+    }
     shownNote = -1; $('note').classList.add('hidden');
     ghostRec = []; recAcc = 0;
     const best = store.best[bestKey(T.def.id)];
     ghostPlay = best && best.ghost && best.ghost.length > 8 ? best.ghost : null;
     ghostM.root.visible = false;
     $('hGhost').style.display = ghostPlay ? '' : 'none';
-    setText('hStage', T.def.name);
+    setText('hStage', raceRun ? `SS${raceRun.idx + 1} · ${T.def.name}` : T.def.name);
+    if (restarted) setTimeout(() => { if (state === 'countdown') flash('Restart  +10s', 'warn', 1.6); }, 400);
     $('hSplits').innerHTML = T.splits.map((s) => `<span style="left:${(((s - T.startS) / (T.finishS - T.startS)) * 100).toFixed(1)}%"></span>`).join('');
     $('hDelta').className = 'delta';
     $('controls').classList.toggle('tilt', S.steer === 'tilt' && tiltSeen);
@@ -543,6 +562,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       store.best[bestKey(id)] = { time: finishT, splits: splitTimes.slice(), ghost: ghostRec, medal: medal ? medal[0] : null, car: CAR.id, date: Date.now() };
       save();
     }
+    if (raceRun) return showRallyResults(medal);
     const next = G.STAGES[(stageIdx + 1) % G.STAGES.length];
     const parts = ['<div class="res-l">'];
     parts.push(`<p class="kicker">${T.def.name} · ${T.surface.name} · ${CAR.name}</p>`);
@@ -550,23 +570,101 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     if (medal) parts.push(`<div class="medal" style="--m:${medal[2]}"><i></i>${medal[0]}</div>`);
     else parts.push(`<div class="medal none">Bronze is ${fmt(par(id) * MEDALS[2][1])}</div>`);
     parts.push(isBest ? `<p class="pb">${prev ? 'New best time, ' + fmtDelta(finishT - prev.time) : 'First time in this car on this stage'}</p>` : `<p class="pb off">${fmtDelta(finishT - prev.time)} on your best (${fmt(prev.time)})</p>`);
-    parts.push('</div><div class="res-r">');
     const rows = splitTimes.map((t, k) => `<tr><td>Split ${k + 1}</td><td>${fmt(t)}</td><td>${prev && prev.splits && prev.splits[k] != null ? fmtDelta(t - prev.splits[k]) : ''}</td></tr>`);
     rows.push(`<tr><td>Penalties</td><td>${penalty ? '+' + penalty + 's' : 'None'}</td><td></td></tr>`);
     rows.push(`<tr><td>Targets</td><td colspan="2">${MEDALS.map((m) => `<span class="dot" style="--m:${m[2]}"></span>${fmt(par(id) * m[1])}`).join(' ')}</td></tr>`);
     parts.push(`<table class="splits">${rows.join('')}</table>`);
+    parts.push('</div><div class="res-r">');
+    parts.push(`<h3 class="bh">${clsName(CAR.cls)} class · ${T.def.name}</h3>${boardTable(classBoard(id), 6, finishT)}`);
     parts.push(`<div class="actions"><button class="btn go" id="rRetry">Retry</button><button class="btn" id="rNext">Next: ${next.name}</button><button class="btn ghost" id="rMenu">Menu</button></div></div>`);
     $('resBody').innerHTML = parts.join('');
     show('results', true);
     $('rRetry').onclick = () => { show('results', false); startRace(); };
     $('rNext').onclick = () => { show('results', false); loadStage((stageIdx + 1) % G.STAGES.length, startRace); };
     $('rMenu').onclick = () => toMenu();
-    renderStageList();
+  }
+
+  // a stage of a rally is done: the stage order, the standings, and at the end the XP
+  function showRallyResults(medal) {
+    const r = raceRun;
+    r.times.push(finishT); r.inStage = false; r.idx++;
+    const k = r.times.length - 1, nSt = r.stages.length;
+    const entries = G.runEntries(r, 'You');
+    const sOrd = G.stageOrder(entries, k);
+    const sPos = sOrd.findIndex((e) => e.you) + 1;
+    const overall = G.standings(entries);
+    const oPos = overall.findIndex((e) => e.you) + 1;
+    const last = r.idx >= nSt;
+    let xp = null, opened = [];
+    if (last) {
+      let wins = 0;
+      for (let j = 0; j < nSt; j++) if (G.stageOrder(entries, j)[0].you) wins++;
+      xp = G.rallyXP(oPos, nSt, wins);
+      xp.wins_n = wins;
+      opened = G.recordRally(career, r.key, r.cls, oPos, xp.total);
+      store.run = run = null;
+    }
+    save();
+    const parts = ['<div class="res-l">'];
+    if (!last) {
+      parts.push(`<p class="kicker">${r.name} · Stage ${k + 1} of ${nSt} · ${CAR.name}</p><h2>${T.def.name}</h2>`);
+      parts.push(`<div class="bigtime">${fmt(finishT)}</div>`);
+      parts.push(`<p class="pos">${ordinal(sPos)} fastest${sPos > 1 ? `, ${fmtDelta(finishT - sOrd[0].times[k])} to ${sOrd[0].name}` : ''}</p>`);
+      if (medal) parts.push(`<div class="medal" style="--m:${medal[2]}"><i></i>${medal[0]}</div>`);
+      if (r.pen && r.pen[k]) parts.push(`<p class="pb off">Includes ${r.pen[k]} s for restarts</p>`);
+      const lead = overall[0];
+      parts.push(`<p class="pos big">${ordinal(oPos)} overall${oPos > 1 ? `, ${fmtDelta(overall[oPos - 1].total - lead.total)}` : `, ${fmtDelta(overall[1].total - lead.total).replace('+', '')} ahead`}</p>`);
+      const trouble = entries.filter((e) => e.trouble[k]).map((e) => `${e.name}: ${e.trouble[k]}`);
+      if (trouble.length) parts.push(`<p class="kicker">${trouble.join(' · ')}</p>`);
+    } else {
+      parts.push(`<p class="kicker">${r.name} · Final classification · ${CAR.name}</p>`);
+      parts.push(`<div class="bigtime">${ordinal(oPos)}</div><p class="pos">${fmt(overall[oPos - 1].total)} over ${nSt} stages${oPos > 1 ? `, ${fmtDelta(overall[oPos - 1].total - overall[0].total)} to the winner` : ''}</p>`);
+      if (oPos <= 3) parts.push(`<div class="medal" style="--m:${MEDALS[oPos - 1][2]}"><i></i>${['Winner', 'Second', 'Third'][oPos - 1]}</div>`);
+      parts.push(`<table class="splits"><tr><td>${ordinal(oPos)} place</td><td>+${xp.place} XP</td></tr>` +
+        (xp.wins ? `<tr><td>Fastest on ${xp.wins_n} stage${xp.wins_n > 1 ? 's' : ''}</td><td>+${xp.wins} XP</td></tr>` : '') +
+        `<tr><td>Career</td><td><b>${career.xp} XP</b></td></tr></table>`);
+      for (const e of opened) parts.push(`<p class="unlock">${clsName(e)} cars unlocked: ${G.carsInClass(e).map((c) => c.name).join(', ')}</p>`);
+      const n = G.nextNeeds(career);
+      if (n && !opened.length) parts.push(`<p class="kicker">Next: ${clsName(n.era)} at ${n.xp} XP${n.xpOk ? ' (done)' : ''} and a podium in a ${clsName(n.podiumIn)} rally${n.podiumOk ? ' (done)' : ''}</p>`);
+    }
+    parts.push('</div><div class="res-r">');
+    parts.push(`<h3 class="bh">${last ? 'Final' : 'Overall'} · ${clsName(r.cls)} class</h3>${standingsTable(overall, 6)}`);
+    const nextId = !last ? r.stages[r.idx] : null;
+    parts.push(`<div class="actions">${last ? '<button class="btn go" id="rMenu">Done</button>' : `<button class="btn go" id="rNext">Next: ${G.STAGES[stageIndex(nextId)].name}</button><button class="btn ghost" id="rMenu">Menu</button>`}</div></div>`);
+    $('resBody').innerHTML = parts.join('');
+    show('results', true);
+    if (!last) $('rNext').onclick = () => { show('results', false); startRallyStage(); };
+    $('rMenu').onclick = () => toMenu();
+  }
+  const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const carShort = (id) => G.carById(id).name;
+  function standingsTable(order, max) {
+    const me = order.findIndex((e) => e.you);
+    const lead = order[0].total;
+    const row = (e, i) => `<tr class="${e.you ? 'you' : ''}"><td>${i + 1}</td><td><b>${e.you ? 'You' : e.name}</b><small>${carShort(e.car)}</small></td><td>${fmt(e.total)}</td><td>${i ? fmtDelta(e.total - lead) : ''}</td></tr>`;
+    const rows = order.slice(0, max).map(row);
+    if (me >= max) rows.push(row(order[me], me));
+    return `<table class="standings">${rows.join('')}</table>`;
+  }
+  // a class leaderboard for one stage: the crews' best times and yours in each car of the class
+  function classBoard(stageId) {
+    const rows = G.makeField(CAR.cls, 0).map((c) => ({ name: c.name, car: c.car, time: G.crewTime(c, stageId, S.diff) }));
+    for (const c of G.carsInClass(CAR.cls)) { const b = store.best[keyFor(stageId, c)]; if (b) rows.push({ name: 'You', you: true, car: c.id, time: b.time, cur: c === CAR }); }
+    return rows.sort((a, b) => a.time - b.time);
+  }
+  function boardTable(rows, max, mark) {
+    const row = (e, i) => `<tr class="${e.you ? 'you' : ''}${e.you && e.cur && mark != null && Math.abs(e.time - mark) < 1e-6 ? ' now' : ''}"><td>${i + 1}</td><td><b>${e.name}</b><small>${carShort(e.car)}</small></td><td>${fmt(e.time)}</td></tr>`;
+    const out = rows.slice(0, max).map(row);
+    const me = rows.findIndex((e) => e.you && e.cur);
+    if (me >= max) out.push(row(rows[me], me));
+    return `<table class="standings">${out.join('')}</table>`;
   }
 
   function pauseGame() {
     if (state !== 'racing' && state !== 'countdown') return;
     pausedFrom = state; state = 'paused';
+    $('btnRestart').textContent = raceRun ? 'Restart stage (+10 s)' : 'Restart stage';
+    $('btnQuit').textContent = raceRun ? 'Quit to menu (rally is saved)' : 'Quit to menu';
     show('pause', true);
     audio.suspend(); stopSpeech();
   }
@@ -577,13 +675,14 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   }
   function toMenu() {
     state = 'menu';
+    raceRun = null;
     show('hud', false); show('pause', false); show('results', false); show('settings', false);
     show('menu', true);
     audio.resume(); stopSpeech();
     car.reset(T.carS);
     fx.clear(); skids.clear();
     ghostM.root.visible = false;
-    renderStageList();
+    renderGarage(); renderMenu();
   }
 
   // ---- main loop --------------------------------------------------------------------------
@@ -701,77 +800,234 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   }
 
   // ---- menus -----------------------------------------------------------------------------
-  function renderStageList() {
-    const cur = G.STAGES[stageIdx];
-    const hexc = (n) => '#' + n.toString(16).padStart(6, '0');
-    // rally tabs, then that rally's stages
+  const hexc = (n) => '#' + n.toString(16).padStart(6, '0');
+  const kmOf = (id) => { const t = trackFor(stageIndex(id)); return (t.finishS - t.startS) / 1000; };
+  const rallyName = (r) => 'Rally ' + r.name;
+  const rallyById = (id) => G.RALLIES.find((r) => r.id === id) || G.RALLIES[0];
+  const stagesOf = (rid) => G.STAGES.filter((d) => d.rally === rid).map((d) => d.id);
+
+  function renderMenu() {
+    for (const b of $('modes').children) { const on = b.dataset.m === S.mode; b.classList.toggle('sel', on); b.setAttribute('aria-selected', on); }
+    renderCareer();
+    if (S.mode === 'stage') renderStageList();
+    else if (run) renderRunPanel();
+    else if (S.mode === 'rally') renderRallyMode();
+    else renderCustom();
+    $('garage').classList.toggle('fixed', !!run && S.mode !== 'stage');
+    renderStart();
+  }
+
+  function renderCareer() {
+    const n = G.nextNeeds(career);
+    if (!n) { $('career').innerHTML = `<b>${career.xp} XP</b><span>Every era is open</span>`; return; }
+    const from = G.XP_NEED[n.podiumIn] || 0;
+    const f = clamp((career.xp - from) / (n.xp - from), 0, 1);
+    $('career').innerHTML = `<b>${career.xp} XP</b><span>Next era: <em>${clsName(n.era)}</em> · ${n.xp} XP${n.xpOk ? ' ✓' : ''} · podium in a ${clsName(n.podiumIn)} rally${n.podiumOk ? ' ✓' : ''}</span><i><s style="width:${(f * 100).toFixed(1)}%"></s></i>`;
+  }
+
+  function renderRallyTabs() {
+    const cur = S.mode === 'stage' ? G.STAGES[stageIdx].rally : S.rally;
+    $('rallies').classList.toggle('hidden', S.mode === 'custom' || (!!run && S.mode !== 'stage'));
     $('rallies').innerHTML = G.RALLIES.map((r) => {
-      const list = G.STAGES.filter((d) => d.rally === r.id);
-      const medals = list.map((d) => { const b = store.best[bestKey(d.id)]; const m = b ? medalFor(d.id, b.time) : null; return m ? `<i class="dot" style="--m:${m[2]}"></i>` : ''; }).join('');
-      const on = r.id === cur.rally;
-      return `<button class="rally r-${r.id}${on ? ' sel' : ''}" role="tab" aria-selected="${on}" data-r="${r.id}"><span class="flag"></span><span class="rn">${r.name}</span><span class="rm">${medals || r.sub}</span></button>`;
+      let sub = r.sub;
+      if (S.mode === 'stage') {
+        const medals = G.STAGES.filter((d) => d.rally === r.id).map((d) => { const b = store.best[bestKey(d.id)]; const m = b ? medalFor(d.id, b.time) : null; return m ? `<i class="dot" style="--m:${m[2]}"></i>` : ''; }).join('');
+        if (medals) sub = medals;
+      } else {
+        const b = career.best[r.id + '@' + CAR.cls];
+        if (b) sub = `Best ${ordinal(b)}`;
+      }
+      const on = r.id === cur;
+      return `<button class="rally r-${r.id}${on ? ' sel' : ''}" role="tab" aria-selected="${on}" data-r="${r.id}"><span class="flag"></span><span class="rn">${r.name}</span><span class="rm">${sub}</span></button>`;
     }).join('');
+  }
+
+  // single stage: the rally's four stages, then facts and the class leaderboard
+  function renderStageList() {
+    renderRallyTabs();
+    const cur = G.STAGES[stageIdx];
+    $('stages').className = 'stages';
     $('stages').innerHTML = G.STAGES.map((d, i) => {
       if (d.rally !== cur.rally) return '';
       const b = store.best[bestKey(d.id)];
-      const t = trackFor(i);
       const m = b ? medalFor(d.id, b.time) : null;
       const th = G.THEMES[d.theme];
       return `<button class="stage${i === stageIdx ? ' sel' : ''}" data-i="${i}" style="--sky:${hexc(th.skyTop)};--gnd:${hexc(th.ground[0])};--rd:${hexc(th.road[0])}">
         <span class="sw"></span>
         <span class="nm">${d.name}</span>
-        <span class="meta">${d.place} · ${((t.finishS - t.startS) / 1000).toFixed(1)} km</span>
+        <span class="meta">${d.place} · ${kmOf(d.id).toFixed(1)} km</span>
         <span class="bt">${b ? fmt(b.time) : 'No time yet'}${m ? `<i class="dot" style="--m:${m[2]}"></i>` : ''}</span>
       </button>`;
     }).join('');
-    const d = cur;
     const t = trackFor(stageIdx);
     const corners = t.notes.filter((n) => n.kind === 'corner');
     const hp = corners.filter((n) => n.grade === 0).length, jumps = t.notes.filter((n) => n.kind === 'jump').length;
-    $('stageInfo').innerHTML = `<h2>${d.name}</h2><p>${d.blurb}</p>
-      <ul class="facts"><li><b>${((t.finishS - t.startS) / 1000).toFixed(2)}</b> km</li><li><b>${corners.length}</b> corners</li><li><b>${hp}</b> hairpins</li><li><b>${jumps}</b> jumps</li><li><b>${t.surface.name}</b></li></ul>`;
+    const board = classBoard(cur.id);
+    const me = board.findIndex((e) => e.you && e.cur);
+    const lead = board[0];
+    $('stageInfo').innerHTML = `<h2>${cur.name}</h2><p>${cur.blurb}</p>
+      <ul class="facts"><li><b>${kmOf(cur.id).toFixed(2)}</b> km</li><li><b>${corners.length}</b> corners</li><li><b>${hp}</b> hairpins</li><li><b>${jumps}</b> jumps</li><li><b>${t.surface.name}</b></li></ul>
+      <p class="boardline">${clsName(CAR.cls)} class: ${me >= 0 ? `you are <b>${ordinal(me + 1)}</b> of ${board.length}` : 'no time in this car yet'} · fastest ${lead.you ? 'you' : lead.name}, ${fmt(lead.time)}</p>`;
+  }
+
+  // rally: pick a country; its four stages in order
+  function renderRallyMode() {
+    renderRallyTabs();
+    const r = rallyById(S.rally), ids = stagesOf(r.id);
+    $('stages').className = 'rlist';
+    $('stages').innerHTML = ids.map((id, k) => {
+      const d = G.STAGES[stageIndex(id)];
+      return `<button class="rrow${stageIndex(id) === stageIdx ? ' sel' : ''}" data-i="${stageIndex(id)}"><span class="no">SS${k + 1}</span><span class="nm">${d.name}</span><span class="meta">${d.place} · ${kmOf(id).toFixed(1)} km</span></button>`;
+    }).join('');
+    const total = ids.reduce((a, id) => a + kmOf(id), 0);
+    const best = career.best[r.id + '@' + CAR.cls];
+    $('stageInfo').innerHTML = `<h2>${rallyName(r)}</h2><p>${r.sub} · ${ids.length} stages · ${total.toFixed(1)} km. You and nine other crews in ${clsName(CAR.cls)} cars; the lowest total time wins.</p>
+      <p class="boardline">${best ? `Your best here in the ${clsName(CAR.cls)} class: <b>${ordinal(best)}</b>` : `Finish in the top three for a podium. XP for every finish.`}</p>`;
+  }
+
+  // custom rally: tap three to five stages, in the order to drive them
+  function renderCustom() {
+    $('rallies').classList.add('hidden');
+    $('stages').className = 'cgrid';
+    $('stages').innerHTML = G.RALLIES.map((r) => `<div class="ccol"><span class="ch r-${r.id}"><span class="flag"></span>${r.name}</span>` +
+      stagesOf(r.id).map((id) => {
+        const n = S.custom.indexOf(id);
+        return `<button class="chip${n >= 0 ? ' on' : ''}${stageIndex(id) === stageIdx ? ' sel' : ''}" data-id="${id}" aria-pressed="${n >= 0}"><span class="no">${n >= 0 ? n + 1 : ''}</span><span class="nm">${G.STAGES[stageIndex(id)].name}</span></button>`;
+      }).join('') + '</div>').join('');
+    const total = S.custom.reduce((a, id) => a + kmOf(id), 0);
+    $('stageInfo').innerHTML = `<h2>Custom rally</h2><p>${S.custom.length ? S.custom.map((id, k) => `${k + 1}. ${G.STAGES[stageIndex(id)].name}`).join(' · ') : 'Tap 3 to 5 stages from any country, in the order you want to drive them.'}</p>
+      <p class="boardline">${S.custom.length} of 5 stages · ${total.toFixed(1)} km${S.custom.length ? ' · <button class="link" id="cClear">Clear</button>' : ''}</p>`;
+  }
+
+  // a rally in progress: where you are, and retire
+  function renderRunPanel() {
+    renderRallyTabs();
+    const entries = G.runEntries(run, 'You');
+    const ord = G.standings(entries), me = ord.findIndex((e) => e.you);
+    $('stages').className = 'rlist';
+    $('stages').innerHTML = run.stages.map((id, k) => {
+      const d = G.STAGES[stageIndex(id)];
+      const done = k < run.times.length;
+      return `<button class="rrow${k === run.idx ? ' sel' : ''}${done ? ' done' : ''}" data-i="${stageIndex(id)}"><span class="no">SS${k + 1}</span><span class="nm">${d.name}</span><span class="meta">${done ? fmt(run.times[k]) : k === run.idx ? 'Next' : kmOf(id).toFixed(1) + ' km'}</span></button>`;
+    }).join('');
+    const car = G.carById(run.car);
+    const pos = run.times.length ? `You are <b>${ordinal(me + 1)}</b> overall${me ? `, ${fmtDelta(ord[me].total - ord[0].total)}` : ''}.` : 'No stages driven yet.';
+    $('stageInfo').innerHTML = `<h2>${run.name}</h2><p>In progress in the ${car.name} (${clsName(run.cls)} class). ${pos}${run.inStage ? ' Stage ' + (run.idx + 1) + ' was left unfinished: starting it again costs 10 s.' : ''}</p>
+      <p class="boardline"><button class="link" id="btnRetire">Retire from this rally</button></p>`;
+  }
+
+  function renderStart() {
+    const b = $('btnStart');
+    let txt, ok = true;
+    if (S.mode === 'stage') txt = 'Start stage';
+    else if (run) txt = `Continue: SS${run.idx + 1}`;
+    else if (S.mode === 'rally') txt = 'Start rally';
+    else {
+      const n = S.custom.length;
+      ok = n >= 3;
+      txt = ok ? 'Start custom rally' : `Pick ${3 - n} more stage${3 - n > 1 ? 's' : ''}`;
+    }
+    if ((S.mode === 'stage' || !run) && !isOpen(CAR)) { ok = false; txt = 'Car locked'; }
+    b.textContent = txt; b.disabled = !ok;
   }
 
   function selectStage(i) {
     audio.init();
     if (i === stageIdx) return;
     stageIdx = i;
-    renderStageList();
+    renderMenu();
     loadStage(i);
   }
   $('stages').addEventListener('click', (e) => {
-    const b = e.target.closest('.stage');
-    if (b) selectStage(+b.dataset.i);
+    const b = e.target.closest('.stage,.rrow');
+    if (b) { selectStage(+b.dataset.i); return; }
+    const c = e.target.closest('.chip');
+    if (c) {
+      const id = c.dataset.id, n = S.custom.indexOf(id);
+      if (n >= 0) S.custom.splice(n, 1);
+      else if (S.custom.length < 5) S.custom.push(id);
+      else { flashMenu('Five stages at most'); }
+      save();
+      if (stageIndex(id) !== stageIdx) selectStage(stageIndex(id)); else renderMenu();
+    }
   });
-  // a rally tab opens the stage you last drove there, or its first stage
+  $('stageInfo').addEventListener('click', (e) => {
+    if (e.target.id === 'cClear') { S.custom = []; save(); renderMenu(); }
+    if (e.target.id === 'btnRetire') {
+      if (e.target.dataset.sure) { store.run = run = null; save(); renderMenu(); renderGarage(); }
+      else { e.target.dataset.sure = '1'; e.target.textContent = 'Tap again to retire'; }
+    }
+  });
+  let menuMsgT = 0;
+  function flashMenu(t) { const el = $('menuMsg'); el.textContent = t; el.classList.add('show'); clearTimeout(menuMsgT); menuMsgT = setTimeout(() => el.classList.remove('show'), 1800); }
+  // a rally tab: in stage mode it opens the stage you last drove there; in rally mode it picks the rally
   $('rallies').addEventListener('click', (e) => {
     const b = e.target.closest('.rally');
     if (!b) return;
     const r = b.dataset.r;
+    if (S.mode === 'rally') {
+      S.rally = r; save();
+      const first = stageIndex(stagesOf(r)[0]);
+      if (first !== stageIdx) selectStage(first); else renderMenu();
+      return;
+    }
     if (r === G.STAGES[stageIdx].rally) return;
     const first = G.STAGES.findIndex((d) => d.rally === r);
     selectStage(lastInRally[r] != null ? lastInRally[r] : first);
   });
-  // garage: car, its handling at a glance, and paint
+  $('modes').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-m]');
+    if (!b || b.dataset.m === S.mode) return;
+    audio.init();
+    S.mode = b.dataset.m; save();
+    // a rally in progress shows its car
+    if (S.mode !== 'stage' && run && CAR.id !== run.car) setCar(G.carById(run.car));
+    if (S.mode === 'rally' && !run && G.STAGES[stageIdx].rally !== S.rally) { S.rally = G.STAGES[stageIdx].rally; save(); }
+    renderMenu();
+  });
+
+  // garage: class, car, its handling at a glance, and paint
   const col = (n) => '#' + n.toString(16).padStart(6, '0');
+  function lockText(cls) {
+    const k = G.ERAS.indexOf(cls), prev = G.ERAS[k - 1];
+    return `Locked. The ${clsName(cls)} cars open at ${G.XP_NEED[cls]} XP with a podium in a ${clsName(prev)} rally.`;
+  }
   function renderGarage() {
+    const ok = isOpen(CAR);
+    $('classes').innerHTML = G.CLASSES.map((c) => {
+      const o = G.classOpen(career, c.id, S.allCars);
+      const lk = o ? '' : '<svg class="lk" viewBox="0 0 10 12" aria-hidden="true"><path d="M2.6 5.2V3.6a2.4 2.4 0 0 1 4.8 0v1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="5" width="8" height="6.6" rx="1.2" fill="currentColor"/></svg>';
+      return `<button class="cls${c.id === CAR.cls ? ' sel' : ''}${o ? '' : ' locked'}" data-c="${c.id}" aria-label="${c.name}${o ? '' : ', locked'}" title="${c.long}">${lk}${c.short}</button>`;
+    }).join('');
     $('carName').textContent = CAR.name;
-    $('carMeta').textContent = `${CAR.drive} · ${G.CARS.indexOf(CAR) + 1} of ${G.CARS.length}`;
-    $('carBlurb').textContent = CAR.blurb;
+    $('carMeta').textContent = `${clsName(CAR.cls)} · ${CAR.drive} · ${CAR.year}`;
+    $('carBlurb').textContent = ok ? CAR.blurb : lockText(CAR.cls);
+    $('garage').classList.toggle('locked', !ok);
     $('carStats').innerHTML = [['Power', CAR.stats.power], ['Traction', CAR.stats.traction], ['Agility', CAR.stats.agility]]
       .map(([l, v]) => `<li>${l}<i role="img" aria-label="${l} ${v} of 10"><b style="--v:${v * 10}%"></b></i></li>`).join('');
     const sel = S.paints[CAR.id] | 0;
     $('liveries').innerHTML = CAR.paints.map((l, i) => `<button class="liv${i === sel ? ' sel' : ''}" data-i="${i}" aria-label="${l.name} paint" title="${l.name}" style="--a:${col(l.body)};--b:${col(l.roof != null ? l.roof : l.accent)}"></button>`).join('');
   }
+  function setCar(c) {
+    CAR = c;
+    S.car = CAR.id; S.lastCar[CAR.cls] = CAR.id; save();
+    renderGarage(); renderMenu();
+    rebuildCar();
+  }
   function pickCar(step) {
     audio.init();
-    CAR = G.CARS[(G.CARS.indexOf(CAR) + step + G.CARS.length) % G.CARS.length];
-    S.car = CAR.id; save();
-    renderGarage(); renderStageList();
-    rebuildCar();
+    if (run && S.mode !== 'stage') { flashMenu('Retire the rally to change car'); return; }
+    setCar(G.CARS[(G.CARS.indexOf(CAR) + step + G.CARS.length) % G.CARS.length]);
   }
   $('carPrev').addEventListener('click', () => pickCar(-1));
   $('carNext').addEventListener('click', () => pickCar(1));
+  $('classes').addEventListener('click', (e) => {
+    const b = e.target.closest('.cls'); if (!b || b.dataset.c === CAR.cls) return;
+    audio.init();
+    if (run && S.mode !== 'stage') { flashMenu('Retire the rally to change car'); return; }
+    const list = G.carsInClass(b.dataset.c);
+    setCar(list.find((c) => c.id === S.lastCar[b.dataset.c]) || list[0]);
+  });
   $('liveries').addEventListener('click', (e) => {
     const b = e.target.closest('.liv'); if (!b) return;
     S.paints[CAR.id] = +b.dataset.i; save();
@@ -779,7 +1035,26 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     rebuildCar();
   });
   renderGarage();
-  $('btnStart').addEventListener('click', () => { if (world && state === 'menu') startRace(); });
+
+  // a stage of the current rally: its car, its stage, then the countdown
+  function startRallyStage() {
+    raceRun = run;
+    if (CAR.id !== run.car) { CAR = G.carById(run.car); S.car = CAR.id; save(); renderGarage(); if (world) rebuildCar(); }
+    const i = stageIndex(run.stages[run.idx]);
+    if (i === stageIdx && world) startRace(); else loadStage(i, startRace);
+  }
+  $('btnStart').addEventListener('click', () => {
+    if (!world || state !== 'menu' || $('btnStart').disabled) return;
+    audio.init();
+    if (S.mode === 'stage') { raceRun = null; startRace(); return; }
+    if (!run) {
+      const rally = S.mode === 'rally';
+      const r = rallyById(S.rally);
+      run = store.run = G.newRun({ key: rally ? r.id : 'custom', name: rally ? rallyName(r) : 'Custom rally', stages: rally ? stagesOf(r.id) : S.custom.slice(), cls: CAR.cls, car: CAR.id, diff: S.diff });
+      save();
+    }
+    startRallyStage();
+  });
   $('btnPause').addEventListener('click', pauseGame);
   $('btnCam').addEventListener('click', cycleCam);
   $('btnReset').addEventListener('click', () => { if (state === 'racing') recover('Recovered'); });
@@ -795,6 +1070,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     { key: 'sound', label: 'Sound', opts: [[true, 'On'], [false, 'Off']] },
     { key: 'cam', label: 'Camera', opts: [[0, 'Chase'], [1, 'Far'], [2, 'Bonnet']] },
     { key: 'quality', label: 'Graphics', opts: [['high', 'High'], ['low', 'Low']] },
+    { key: 'diff', label: 'Rival crews', opts: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']] },
+    { key: 'allCars', label: 'Cars', opts: [[false, 'Career'], [true, 'All open']] },
   ];
   function renderSettings() {
     $('setList').innerHTML = SETS.filter((s) => !s.only || s.only()).map((s) =>
@@ -809,6 +1086,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     if (s.key === 'quality') { applyQuality(); resize(); }
     if (s.key === 'voice' && !v) stopSpeech();
     if (s.key === 'cam') vis.camInit = false;
+    if (s.key === 'allCars' || s.key === 'diff') { renderGarage(); if (state === 'menu') renderMenu(); }
     renderSettings();
   });
   const openSettings = () => { renderSettings(); show('settings', true); };
@@ -843,7 +1121,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
   function boot(data) {
     if (data && data.stageId) stageIdx = stageIndex(data.stageId);
-    renderStageList();
+    if (run && S.mode !== 'stage' && CAR.id !== run.car) { CAR = G.carById(run.car); renderGarage(); }
+    renderMenu();
     loadStage(stageIdx, () => { state = 'menu'; show('menu', true); });
     requestAnimationFrame(frame);
   }
@@ -855,5 +1134,5 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
   // test hook
   let debugCam = null; // tests can take over the camera
-  G.debug = { set cam(f) { debugCam = f; }, get stageIdx() { return stageIdx; }, get state() { return state; }, get car() { return car; }, get CAR() { return CAR; }, pickCar, get fx() { return fx; }, get S() { return S; }, get T() { return T; }, get progress() { return progress; }, startRace, keys, touch };
+  G.debug = { set cam(f) { debugCam = f; }, get stageIdx() { return stageIdx; }, get state() { return state; }, get car() { return car; }, get CAR() { return CAR; }, pickCar, get fx() { return fx; }, get S() { return S; }, get T() { return T; }, get progress() { return progress; }, startRace, keys, touch, get run() { return run; }, career, store, renderMenu, setCar, finish: (t) => { if (t) raceT = t - penalty; progress = T.finishS; } };
 })(PR);

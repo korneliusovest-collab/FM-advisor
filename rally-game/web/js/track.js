@@ -70,7 +70,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   const RADII = [[9, 12], [14, 19], [19, 28], [28, 42], [42, 64], [64, 100], [100, 160]];
   const ANGLES = [[150, 180], [60, 115], [50, 110], [40, 100], [30, 90], [22, 70], [16, 46]];
 
-  // Four rallies, two stages each. `theme` picks the look and roadside, `rally` the menu tab.
+  // Four rallies, four stages each. `theme` picks the look and roadside, `rally` the menu tab.
   G.RALLIES = [
     { id: 'sweden', name: 'Sweden', sub: 'Snow' },
     { id: 'finland', name: 'Finland', sub: 'Gravel' },
@@ -93,6 +93,20 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       blurb: 'Twisty lanes past frozen lakes and red cottages. Low grip, so turn in early.',
     },
     {
+      id: 'vargasen', rally: 'sweden', name: 'Vargåsen', place: 'Forest ridge', surface: 'snow', off: 'deepsnow', theme: 'sweden',
+      seed: 4511, length: 2900, dir0: 0.2, hills: 24, hillScale: 360, maxGrade: 0.08,
+      gradeW: [0.02, 0.04, 0.1, 0.18, 0.25, 0.23, 0.18], straight: [90, 200], crests: 6, jump: 1.1,
+      lakes: 1, lakeR: [44, 72],
+      blurb: 'The quickest road in Sweden. Long fifth-gear sweepers along the ridge, with snowbanks to lean on.',
+    },
+    {
+      id: 'snobacka', rally: 'sweden', name: 'Snöbacka', place: 'Farm lanes', surface: 'snow', off: 'deepsnow', theme: 'sweden',
+      seed: 4600, length: 2400, dir0: -0.1, hills: 30, hillScale: 260, maxGrade: 0.09,
+      gradeW: [0.1, 0.12, 0.2, 0.22, 0.17, 0.11, 0.08], straight: [50, 130], crests: 4, jump: 0.95,
+      lakes: 2, lakeR: [34, 60],
+      blurb: 'Narrow farm lanes with tight junctions. Swing the tail early with the handbrake.',
+    },
+    {
       id: 'kuusijarvi', rally: 'finland', name: 'Kuusijärvi', place: 'Lakeside gravel', surface: 'gravel', off: 'moss', theme: 'finland',
       seed: 3093, length: 2800, dir0: 0, hills: 28, hillScale: 250, maxGrade: 0.11,
       gradeW: [0.02, 0.04, 0.1, 0.2, 0.26, 0.22, 0.16], straight: [70, 170], crests: 9, jump: 1.25,
@@ -107,6 +121,20 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       blurb: 'Roller-coaster roads through a hill village. Blind crests everywhere: trust the notes.',
     },
     {
+      id: 'harjunmaki', rally: 'finland', name: 'Harjunmäki', place: 'Esker between lakes', surface: 'gravel', off: 'moss', theme: 'finland',
+      seed: 3226, length: 3000, dir0: 0.3, hills: 24, hillScale: 280, maxGrade: 0.1,
+      gradeW: [0.01, 0.02, 0.07, 0.17, 0.27, 0.25, 0.21], straight: [80, 190], crests: 10, jump: 1.2,
+      lakes: 3, lakeR: [40, 70],
+      blurb: 'Along a sandy ridge between three lakes. Very fast and full of jumps. Commit to the crests.',
+    },
+    {
+      id: 'lahdenpera', rally: 'finland', name: 'Lahdenperä', place: 'Forest gravel', surface: 'gravel', off: 'moss', theme: 'finland',
+      seed: 3327, length: 2500, dir0: -0.5, hills: 32, hillScale: 210, maxGrade: 0.12,
+      gradeW: [0.06, 0.1, 0.17, 0.23, 0.2, 0.14, 0.1], straight: [55, 140], crests: 7, jump: 1.15,
+      lakes: 1, lakeR: [34, 56],
+      blurb: 'Tighter forest gravel with hairpins at the junctions. Brake before the crests.',
+    },
+    {
       id: 'vinya', rally: 'spain', name: 'Coll de la Vinya', place: 'Vineyard tarmac', surface: 'tarmac', off: 'verge', theme: 'spain',
       seed: 1220, length: 2400, dir0: 0.2, hills: 40, hillScale: 260, maxGrade: 0.12,
       gradeW: [0.16, 0.12, 0.18, 0.19, 0.16, 0.11, 0.08], straight: [50, 130], crests: 2, jump: 0.6,
@@ -117,6 +145,18 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       seed: 1269, length: 2600, dir0: -0.3, hills: 46, hillScale: 300, maxGrade: 0.12,
       gradeW: [0.12, 0.1, 0.16, 0.2, 0.18, 0.14, 0.1], straight: [55, 140], crests: 3, jump: 0.7,
       blurb: 'A ribbon of tarmac over the olive hills. Quick direction changes and big grip.',
+    },
+    {
+      id: 'aliga', rally: 'spain', name: "Pas de l'Àliga", place: 'Hairpin pass', surface: 'tarmac', off: 'verge', theme: 'spain',
+      seed: 2018, length: 2500, dir0: 0.1, hills: 44, hillScale: 280, maxGrade: 0.12,
+      gradeW: [0.16, 0.12, 0.18, 0.19, 0.16, 0.11, 0.08], straight: [50, 130], crests: 2, jump: 0.6,
+      blurb: 'A mountain pass stacked with hairpins. Brake hard, flick it round, power out.',
+    },
+    {
+      id: 'montsant', rally: 'spain', name: 'Riu de Montsant', place: 'Valley tarmac', surface: 'tarmac', off: 'verge', theme: 'spain',
+      seed: 2112, length: 2700, dir0: -0.2, hills: 36, hillScale: 320, maxGrade: 0.11,
+      gradeW: [0.07, 0.07, 0.13, 0.2, 0.23, 0.17, 0.13], straight: [70, 160], crests: 4, jump: 0.75,
+      blurb: 'Fast sweepers down the river valley. The highest speeds in Spain, with walls close by.',
     },
     {
       id: 'ergrouge', rally: 'sahara', name: 'Erg Rouge', place: 'Dune piste', surface: 'sand', off: 'softsand', theme: 'dakar',
@@ -130,6 +170,18 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       gradeW: [0.03, 0.04, 0.09, 0.17, 0.25, 0.23, 0.19], straight: [90, 220], crests: 7, jump: 1.0,
       lakes: 1, lakeR: [16, 24],
       blurb: 'Rocky desert piste past a palm oasis. Wide open, but the soft sand bites.',
+    },
+    {
+      id: 'hamada', rally: 'sahara', name: 'Hamada Noire', place: 'Stony plateau', surface: 'sand', off: 'softsand', theme: 'dakar',
+      seed: 5602, length: 2800, dir0: 0.4, hills: 18, hillScale: 300, maxGrade: 0.1, dunes: 4,
+      gradeW: [0.04, 0.06, 0.13, 0.21, 0.23, 0.18, 0.15], straight: [70, 180], crests: 6, jump: 0.95,
+      blurb: 'The twistiest piste in the desert, over a stony plateau. Every corner counts.',
+    },
+    {
+      id: 'oued', rally: 'sahara', name: 'Oued Zerga', place: 'Dry riverbed', surface: 'sand', off: 'softsand', theme: 'dakar',
+      seed: 8402, length: 3300, dir0: -0.6, hills: 10, hillScale: 460, maxGrade: 0.08, dunes: 12,
+      gradeW: [0.01, 0.02, 0.05, 0.14, 0.26, 0.28, 0.24], straight: [110, 250], crests: 8, jump: 1.0,
+      blurb: 'Down a dry riverbed between tall dunes. The longest and fastest stage of all.',
     },
   ];
   G.stageById = (id) => G.STAGES.find((d) => d.id === id);
@@ -352,9 +404,9 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       const c = Math.round(lerp(f.i0, f.i1, R(0.35, 0.6)));
       // keep the flight on the straight: shorter run-out, smaller jump
       const runOut = s[Math.min(f.i1, n - 1)] - s[c];
-      const h0 = R(0.9, 2.1) * def.jump * clamp(runOut / 75, 0.55, 1), w = R(9, 14);
+      const h0 = R(0.9, 2.1) * def.jump * clamp(runOut / 100, 0.5, 1), w = R(9, 14);
       // the suspension adds its own pop at take-off, so the big ones are scaled back
-      const hgt = h0 > 1.1 ? 1.1 + (h0 - 1.1) * 0.6 : h0;
+      const hgt = Math.min(1.6, h0 > 1.1 ? 1.1 + (h0 - 1.1) * 0.6 : h0);
       bumps.push({ i: c, s: s[c], h: hgt, w });
       for (let i = 0; i < n; i++) { const u = (s[i] - s[c]) / w; if (u > -4 && u < 4) py[i] += hgt * Math.exp(-u * u); }
     }
