@@ -847,6 +847,11 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       const dz = z1 - z0, dy = y1 - y0, len = Math.hypot(dz, dy);
       return painted(new THREE.BoxGeometry(t, len, w).rotateX(Math.atan2(dz, dy)).translate(x, (y0 + y1) / 2, (z0 + z1) / 2), col);
     },
+    // a shape facing forward: the outline [[x, y], ...], t thick, centred on z
+    face(pts, t, z, col) {
+      const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: t, bevelEnabled: false });
+      return painted(g.translate(0, 0, z - t / 2), col);
+    },
     // a flat side panel: the outline [[z, y], ...], t thick, at x
     plate: (pts, t, x, col) => painted(K.extrude(pts, t, 0).translate(x, 0, 0), col),
     // round thing facing forward/back (lamps, exhausts)
@@ -1067,6 +1072,75 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     },
   };
 
+  // ---- the Newey Special --------------------------------------------------------------
+  // A one-off built from cues of the designer's racing and road cars, raised and toughened
+  // for rally stages: a teardrop canopy with an airbox scoop above it, a raised nose between
+  // separate front wheel pods, undercut sidepods, a shark-fin spine to a two-element wing,
+  // a big diffuser with strakes and a rain light. Rally kit: light bar, guards, mud flaps.
+  BUILDERS.newey = function (A, P, car) {
+    const Wh = car.wheel, r = Wh.r, zF = Wh.zf, zR = Wh.zr, wx = Wh.x;
+    const fin = P.accent2, acc = P.accent;
+    // central tub with a high nose: its underside lifts toward the tip
+    const tub = K.extrude([[-1.95, 0.34], [-2.05, 0.52], [-1.98, 0.8], [-1.2, 0.86], [0.55, 0.86], [1.25, 0.74], [2.02, 0.6], [2.2, 0.52], [2.16, 0.43], [1.45, 0.42], [0.85, 0.34]], 1.3, 0.05);
+    A.body(painted(K.taper(tub, (y, z) => (z > 0.85 ? 1 - 0.6 * G.clamp((z - 0.85) / 1.35, 0, 1) : 1) * (z < -1.6 ? 1 - 0.12 * ((-1.6 - z) / 0.45) : 1)), P.body));
+    // teardrop canopy, narrowing to the top and toward both ends
+    const can = K.extrude([[-1.0, 0.85], [-0.55, 1.22], [0.0, 1.31], [0.45, 1.2], [0.9, 0.85]], 0.96, 0.04);
+    A.body(K.taper(painted(can, GLASS), (y, z) => (1 - 0.34 * G.clamp((y - 0.85) / 0.46, 0, 1)) * (1 - 0.32 * G.clamp(Math.abs(z + 0.05) / 0.95, 0, 1) ** 2)));
+    A.body(K.taper(painted(K.extrude([[-0.95, 0.86], [-0.55, 1.24], [-0.05, 1.34], [-0.05, 1.29], [-0.5, 1.19], [-0.86, 0.86]], 0.98, 0.02), P.body), (y) => 1 - 0.34 * G.clamp((y - 0.85) / 0.46, 0, 1))); // canopy rear frame
+    // airbox scoop over the driver's head (rally roof scoop), and the shark-fin spine
+    A.body(painted(K.extrude([[-0.75, 1.2], [-0.5, 1.47], [-0.12, 1.47], [-0.12, 1.32]], 0.32, 0.03), P.body));
+    A.body(K.face([[-0.12, 1.33], [0.12, 1.33], [0.13, 1.45], [-0.13, 1.45]], 0.03, -0.1, DARK));
+    A.body(K.plate([[-0.5, 1.44], [-1.98, 1.56], [-2.0, 1.3], [-1.0, 1.02]], 0.025, 0, P.body));
+    A.body(K.plate([[-0.62, 1.42], [-1.96, 1.54], [-1.96, 1.5], [-0.66, 1.39]], 0.03, 0, fin)); // fin edge
+    // undercut sidepods with inlets
+    for (const sx of [-1, 1]) {
+      const pod = K.extrude([[-0.98, 0.36], [-1.0, 0.68], [0.55, 0.76], [0.82, 0.7], [0.82, 0.46], [0.5, 0.36]], 0.36, 0.04);
+      A.body(painted(K.taper(pod, (y) => (y < 0.52 ? 0.55 + 0.45 * G.clamp((y - 0.36) / 0.16, 0, 1) : 1)).translate(sx * 0.8, 0, 0), P.body));
+      A.body(K.box(0.28, 0.2, 0.03, sx * 0.8, 0.6, 0.83, DARK)); // inlet
+      A.body(K.box(0.012, 0.05, 1.5, sx * 0.985, 0.66, -0.2, acc)); // stripe along the pod
+      A.body(K.box(0.012, 0.025, 1.5, sx * 0.985, 0.61, -0.2, fin));
+      // front wheel pods, separate from the nose, with LED lamps; dark tunnels between
+      A.body(K.arch(r + 0.08, r + 0.21, 0.36, sx * (wx - 0.06), r, zF, P.body));
+      A.body(K.arch(r + 0.05, r + 0.08, 0.34, sx * (wx - 0.06), r, zF, DARK));
+      A.body(painted(K.extrude([[zF + 0.3, r + 0.02], [zF + 0.32, r + 0.44], [zF + 0.78, r + 0.24], [zF + 0.86, r + 0.08], [zF + 0.78, r - 0.02]], 0.36, 0.03).translate(sx * (wx - 0.06), 0, 0), P.body));
+      A.lamp(K.slab(0.3, 0.025, 0.2, -0.42, sx * (wx - 0.06), r + 0.3, zF + 0.6, 0xf2fbff));
+      A.body(K.box(0.22, 0.16, 0.5, sx * 0.47, 0.44, zF + 0.45, DARK)); // tunnel mouths
+      // rear wheels under wide arches
+      A.body(K.arch(r + 0.08, r + 0.22, 0.4, sx * (wx - 0.04), r, zR, P.body));
+      A.body(K.arch(r + 0.05, r + 0.08, 0.38, sx * (wx - 0.04), r, zR, DARK));
+      A.body(K.box(0.4, 0.2, 0.95, sx * (wx - 0.04), r + 0.47, zR + 0.15, P.body));
+      // mirrors on stalks, mud flaps
+      A.body(K.box(0.03, 0.03, 0.16, sx * 0.55, 1.0, 0.5, BLACK));
+      A.body(K.box(0.07, 0.08, 0.14, sx * 0.64, 1.02, 0.48, P.body));
+      for (const z of [zF, zR]) A.body(K.box(0.32, 0.26, 0.03, sx * (wx - 0.02), 0.22, z - r - 0.12, BLACK));
+      // tail lamps: a thin bar each side, exhausts high on the engine cover
+      A.tail(K.box(0.5, 0.05, 0.04, sx * 0.5, 0.86, -2.06, 0xffffff));
+      A.body(K.disc(0.055, 0.12, sx * 0.17, 0.84, -2.0, 0x55585d, 10));
+    }
+    // front wing / splitter between the wheel pods, with endplates
+    A.body(K.slab(1.9, 0.035, 0.34, 0.05, 0, 0.32, zF + 0.72, BLACK));
+    A.body(K.slab(1.5, 0.03, 0.18, 0.2, 0, 0.42, zF + 0.62, acc));
+    for (const sx of [-1, 1]) A.body(K.box(0.03, 0.18, 0.4, sx * 0.95, 0.38, zF + 0.7, BLACK));
+    // rally light bar across the nose
+    A.body(K.box(1.15, 0.17, 0.14, 0, 0.84, zF + 0.32, BLACK));
+    for (let k = 0; k < 4; k++) A.lamp(K.disc(0.065, 0.03, (k - 1.5) * 0.27, 0.84, zF + 0.4, 0xfff1b0, 12));
+    // two-element rear wing on the fin, with endplates
+    A.body(K.slab(1.92, 0.045, 0.4, 0.08, 0, 1.55, -1.98, P.wing || BLACK));
+    A.body(K.slab(1.92, 0.035, 0.22, 0.45, 0, 1.68, -2.15, acc));
+    for (const sx of [-1, 1]) { A.body(K.box(0.03, 0.3, 0.5, sx * 0.97, 1.58, -2.06, P.wing || BLACK)); A.body(K.box(0.035, 0.05, 0.5, sx * 0.97, 1.75, -2.06, acc)); }
+    // diffuser with strakes, F1 rain light, sump guard, tow hooks, plate
+    A.body(K.box(1.62, 0.26, 0.3, 0, 0.42, -2.06, DARK));
+    for (let k = -2; k <= 2; k++) A.body(K.box(0.02, 0.26, 0.34, k * 0.32, 0.42, -2.08, BLACK));
+    A.tail(K.box(0.12, 0.1, 0.03, 0, 0.6, -2.08, 0xffffff));
+    A.body(K.box(0.8, 0.035, 0.7, 0, 0.28, 1.4, 0x3a3d42));
+    A.body(K.box(0.05, 0.08, 0.12, 0.3, 0.38, 2.2, 0xd81b1b));
+    A.body(K.box(0.05, 0.08, 0.12, -0.3, 0.38, -2.2, 0xf2c51c));
+    A.body(K.box(0.44, 0.12, 0.02, 0, 0.76, -2.08, 0xf3f4f6));
+    // nose stripe
+    A.body(K.slab(0.12, 0.012, 1.1, -0.17, 0, 0.83, 1.55, acc));
+    A.number(0.985, 0.52, -0.25, 0.34);
+  };
+
   // ---- the era cars: one parametric body plus a parts list --------------------------
   // M (car.model): L length, W width, sill, nose (top of the nose), belt (bottom of the
   // windows), deck (top of the tail), roof; z of the windscreen base (ws), roof front (rf),
@@ -1084,17 +1158,46 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     const bev = 0.05;
 
     // lower body: side profile, narrowed toward the nose and tail in plan view
-    const lower = [[zr + 0.07, sill], [zr, sill + 0.14], [zr - 0.01, deck - 0.12], [zr + 0.07, deck]];
-    if (boot) lower.push([rw - 0.04, belt - 0.01]);
-    lower.push([ws, belt], [zf - (M.noseRound || 0.18), nose], [zf, nose - 0.1], [zf + 0.01, sill + 0.15], [zf - 0.07, sill]);
+    // (M.prof replaces the side profile for cars with a distinctive outline)
+    let lower = M.prof;
+    if (!lower) {
+      lower = [[zr + 0.07, sill], [zr, sill + 0.14], [zr - 0.01, deck - 0.12], [zr + 0.07, deck]];
+      if (boot) lower.push([rw - 0.04, belt - 0.01]);
+      lower.push([ws, belt], [zf - (M.noseRound || 0.18), nose], [zf, nose - 0.1], [zf + 0.01, sill + 0.15], [zf - 0.07, sill]);
+    }
     const nt = M.noseTaper != null ? M.noseTaper : 0.13, tt = M.tailTaper != null ? M.tailTaper : 0.06;
+    // the front surface at height y (from the side profile), and shapes laid onto it
+    const frontZ = (y) => {
+      let best = -1e9;
+      for (let i = 0; i < lower.length; i++) {
+        const [z1, y1] = lower[i], [z2, y2] = lower[(i + 1) % lower.length];
+        // (the body's bevel pushes the skin out by bev along the normal)
+        if (y1 !== y2 && (y - y1) * (y - y2) <= 0) best = Math.max(best, z1 + ((z2 - z1) * (y - y1)) / (y2 - y1) + Math.min(0.15, (bev * Math.hypot(z2 - z1, y2 - y1)) / Math.abs(y2 - y1)));
+      }
+      return best > -1e8 ? best : zf;
+    };
+    // (built as a fan of wedges from the centre, so it bends over kinks in the nose)
+    const noseFace = (pts, lift, col) => {
+      const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+      const geos = [];
+      for (let k = 0; k < pts.length; k++) {
+        const p = pts[k], q = pts[(k + 1) % pts.length];
+        const geo = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(cx, cy), new THREE.Vector2(p[0], p[1]), new THREE.Vector2(q[0], q[1])]), { depth: 0.02, bevelEnabled: false });
+        const pa = geo.attributes.position;
+        for (let i = 0; i < pa.count; i++) pa.setZ(i, pa.getZ(i) - 0.02 + frontZ(pa.getY(i)) + lift);
+        geo.computeVertexNormals();
+        geos.push(painted(geo, col));
+      }
+      return merge(geos);
+    };
     const nz = zf - (M.noseLen || 0.55), tz = zr + (M.tailLen || 0.4);
     const widthAt = (z) => (z > nz ? 1 - nt * ((z - nz) / (zf - nz)) ** 2 : 1) * (z < tz ? 1 - tt * ((tz - z) / (tz - zr)) ** 2 : 1);
     A.body(painted(K.taper(K.extrude(lower, W - 2 * bev, bev), (y, z) => widthAt(z) * (y > belt - 0.12 ? 1 - 0.05 * G.clamp((y - belt + 0.12) / 0.12, 0, 1) : 1)), P.body));
 
     // glasshouse: glass with body-coloured pillars, leaning in toward the roof
     const gw = W - (M.glassIn != null ? M.glassIn : 0.2), tum = M.tumble != null ? M.tumble : 0.14;
-    const g = [painted(K.extrude([[rw, belt - 0.01], [rr, roof], [rf, roof], [ws, belt - 0.01]], gw, 0.03), GLASS)];
+    const gp = M.glassProf || [[rw, belt - 0.01], [rr, roof], [rf, roof], [ws, belt - 0.01]];
+    const g = [painted(K.extrude(gp, gw, 0.03), GLASS)];
     const bz = M.bp != null ? M.bp : rf - (rf - rr) * 0.55;
     const pillar = has('blackpillars') ? BLACK : roofCol;
     for (const sx of [-1, 1]) {
@@ -1105,7 +1208,12 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       g.push(K.plate([[rw, belt], [rw + cw * 1.3, belt], [rr + cw * 0.7, roof], [rr, roof]], 0.03, x, pillar)); // C
     }
     A.body(K.taper(merge(g), (y) => 1 - tum * G.clamp((y - belt) / (roof - belt), 0, 1)));
-    A.body(K.box(gw * (1 - tum) + 0.05, 0.05, rf - rr + 0.06, 0, roof + 0.015, (rf + rr) / 2, roofCol));
+    if (M.glassProf) {
+      // a curved roof skin that follows the top of the glass
+      const top = gp.filter(([, y]) => y >= roof - 0.1).sort((a, b) => a[0] - b[0]);
+      const skin = top.map(([z, y]) => [z, y + 0.04]).concat(top.slice().reverse().map(([z, y]) => [z, y - 0.01]));
+      A.body(painted(K.extrude(skin, gw * (1 - tum) + 0.05, 0.015), roofCol));
+    } else A.body(K.box(gw * (1 - tum) + 0.05, 0.05, rf - rr + 0.06, 0, roof + 0.015, (rf + rr) / 2, roofCol));
 
     // wheel arches
     const Wh = car.wheel, r = Wh.r;
@@ -1115,7 +1223,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
         const xs = sx * (W / 2);
         if (flare === 'box' || flare === 'wide') {
           const out = flare === 'wide' ? 0.07 : 0.05, d = flare === 'wide' ? 0.2 : 0.15;
-          A.body(K.arch(r + 0.02, r + 0.14, d, xs + sx * out, r, z, P.body));
+          const ac = has('cladding') ? BLACK : P.body;
+          A.body(K.arch(r + 0.02, r + 0.14, d, xs + sx * out, r, z, ac));
           A.body(K.box(d, 0.14, 2 * r + 0.3, xs + sx * out, r + 0.36, z, P.body));
           A.body(K.arch(r + 0.005, r + 0.02, d - 0.01, xs + sx * (out - 0.005), r, z, DARK));
         } else if (flare === 'lip') {
@@ -1128,21 +1237,32 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     if (flare === 'wide' || has('skirts')) for (const sx of [-1, 1]) A.body(K.box(0.08, 0.12, (Wh.zf - Wh.zr) - 2 * r - 0.2, sx * (W / 2 + 0.03), sill + 0.04, (Wh.zf + Wh.zr) / 2, flare === 'wide' ? P.body : BLACK));
 
     // front end
-    const ly = nose - 0.13, lx = W / 2 * (1 - nt) - 0.2;
+    const ly = nose - 0.13, lx = W / 2 * (1 - nt) - 0.2, fz = frontZ(ly);
     const lamps = M.lamps || 'round2';
     for (const sx of [-1, 1]) {
       if (lamps === 'round2' || lamps === 'round4') {
         const xs = lamps === 'round4' ? [lx - 0.02, lx - 0.25] : [lx - 0.06];
         for (const x of xs) {
-          A.body(K.disc(0.1, 0.05, sx * x, ly, zf + 0.0, lamps === 'round4' ? BLACK : CHROME, 14));
-          A.lamp(K.disc(lamps === 'round4' ? 0.075 : 0.085, 0.03, sx * x, ly, zf + 0.025, 0xfff7da, 14));
+          A.body(K.disc(0.1, 0.05, sx * x, ly, fz - 0.01, lamps === 'round4' ? BLACK : CHROME, 14));
+          A.lamp(K.disc(lamps === 'round4' ? 0.075 : 0.085, 0.03, sx * x, ly, fz + 0.015, 0xfff7da, 14));
         }
       } else if (lamps === 'rect') {
-        A.body(K.box(0.42, 0.16, 0.04, sx * (lx - 0.12), ly, zf - 0.005, BLACK));
-        A.lamp(K.box(0.38, 0.12, 0.04, sx * (lx - 0.12), ly, zf + 0.012, 0xfff7da));
-      } else if (lamps === 'slim') {
-        A.lamp(K.slab(0.4, 0.03, 0.2, -Math.atan2(nose - belt, zf - ws) * 0.6, sx * (lx - 0.08), nose - 0.02, zf - 0.12, 0xfff7da));
-        A.body(K.slab(0.44, 0.02, 0.24, -Math.atan2(nose - belt, zf - ws) * 0.6, sx * (lx - 0.08), nose - 0.035, zf - 0.12, BLACK));
+        A.body(noseFace([[sx * (lx - 0.33), ly - 0.08], [sx * (lx + 0.09), ly - 0.08], [sx * (lx + 0.09), ly + 0.08], [sx * (lx - 0.33), ly + 0.08]], 0.014, BLACK));
+        A.lamp(noseFace([[sx * (lx - 0.31), ly - 0.06], [sx * (lx + 0.07), ly - 0.06], [sx * (lx + 0.07), ly + 0.06], [sx * (lx - 0.31), ly + 0.06]], 0.028, 0xfff7da));
+      } else if (lamps !== 'none') {
+        // shaped lamps laid onto the nose: 206 swept 'big eyes', Focus triangles, Celica
+        // ovals, and the slim angular lamps of the modern cars
+        const xo = W / 2 * (1 - nt) - 0.04, xi = lamps === 'oval' ? xo - 0.42 : lamps === 'slim' ? xo - 0.5 : 0.24;
+        let pts;
+        if (lamps === 'bigeye') pts = [[xi, ly - 0.05], [xo - 0.12, ly - 0.08], [xo, ly + 0.02], [xo - 0.02, ly + 0.1], [xi + 0.12, ly + 0.05]];
+        else if (lamps === 'triangle') pts = [[xi, ly - 0.07], [xo, ly - 0.09], [xo, ly + 0.11], [xo - 0.1, ly + 0.1]];
+        else if (lamps === 'slim') pts = [[xi, ly - 0.01], [xo - 0.08, ly - 0.05], [xo, ly + 0.01], [xo - 0.02, ly + 0.07], [xi + 0.06, ly + 0.04]];
+        else { pts = []; for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; pts.push([(xi + xo) / 2 + Math.cos(a) * (xo - xi) / 2, ly + Math.sin(a) * 0.07]); } }
+        const pp = pts.map(([x, y]) => [sx * x, y]);
+        if (sx < 0) pp.reverse();
+        const cx = sx * (xi + xo) / 2;
+        A.body(noseFace(pp.map(([x, y]) => [cx + (x - cx) * 1.08, ly + (y - ly) * 1.3]), 0.014, BLACK));
+        A.lamp(noseFace(pp, 0.028, 0xfff7da));
       }
       // mirrors and tail lamps
       A.body(K.box(0.08, 0.08, 0.14, sx * (W / 2 + 0.02), belt + 0.08, ws - 0.12, M.mirrorBody ? P.body : BLACK));
@@ -1155,14 +1275,22 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     }
     const grille = M.grille || 'black';
     if (grille === 'chrome') {
-      A.body(K.box(W * 0.5, 0.2, 0.03, 0, ly - 0.02, zf + 0.0, CHROME));
-      A.body(K.box(W * 0.46, 0.15, 0.03, 0, ly - 0.02, zf + 0.008, DARK));
-      for (const y of [ly - 0.06, ly + 0.02]) A.body(K.box(W * 0.46, 0.015, 0.03, 0, y, zf + 0.016, CHROME));
+      const gz = frontZ(ly - 0.02);
+      A.body(K.box(W * 0.5, 0.2, 0.03, 0, ly - 0.02, gz - 0.005, CHROME));
+      A.body(K.box(W * 0.46, 0.15, 0.03, 0, ly - 0.02, gz + 0.003, DARK));
+      for (const y of [ly - 0.06, ly + 0.02]) A.body(K.box(W * 0.46, 0.015, 0.03, 0, y, gz + 0.011, CHROME));
     } else if (grille === 'mesh') {
-      A.body(K.box(W * 0.56, 0.24, 0.04, 0, sill + 0.24, zf + 0.004, DARK));
-      A.body(K.box(W * 0.3, 0.06, 0.04, 0, ly + 0.03, zf - 0.004, DARK));
-    } else if (grille === 'black') A.body(K.box(W * 0.42, 0.11, 0.03, 0, ly, zf + 0.003, DARK));
-    else if (grille === 'slot') A.body(K.box(W * 0.3, 0.05, 0.03, 0, ly + 0.02, zf + 0.003, DARK));
+      A.body(K.box(W * 0.56, 0.24, 0.04, 0, sill + 0.24, frontZ(sill + 0.24) - 0.01, DARK));
+      A.body(noseFace([[-W * 0.15, ly], [W * 0.15, ly], [W * 0.15, ly + 0.06], [-W * 0.15, ly + 0.06]], 0.014, DARK));
+    } else if (grille === 'hex') {
+      // the big modern mouth: a wide hexagon of dark mesh with a black rim
+      const a = W * 0.27, y0 = sill + 0.1, y1 = ly - 0.02, m = (y0 + y1) / 2;
+      const hex = (k) => [[-a * k, y0 - 0.02 * k], [a * k, y0 - 0.02 * k], [(a + 0.1) * k, m], [a * 0.8 * k, y1 + 0.02 * k], [-a * 0.8 * k, y1 + 0.02 * k], [-(a + 0.1) * k, m]];
+      A.body(noseFace(hex(1.06), 0.014, BLACK));
+      A.body(noseFace(hex(1), 0.026, DARK));
+      for (let k = 1; k < 4; k++) { const y = y0 + (y1 - y0) * k / 4; A.body(K.box(2 * a, 0.012, 0.02, 0, y, frontZ(y) + 0.03, 0x26292e)); }
+    } else if (grille === 'black') A.body(noseFace([[-W * 0.21, ly - 0.055], [W * 0.21, ly - 0.055], [W * 0.21, ly + 0.055], [-W * 0.21, ly + 0.055]], 0.014, DARK));
+    else if (grille === 'slot') A.body(noseFace([[-W * 0.15, ly - 0.005], [W * 0.15, ly - 0.005], [W * 0.15, ly + 0.045], [-W * 0.15, ly + 0.045]], 0.014, DARK));
     const bump = M.bumpers || 'black';
     if (bump === 'chrome') {
       A.body(K.box(W * 0.9, 0.06, 0.07, 0, sill + 0.06, zf + 0.04, CHROME));
@@ -1193,6 +1321,42 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     if (has('scoop')) { const [z, y] = onHood(0.55); A.body(K.box(0.44, 0.08, 0.36, 0, y + 0.04, z, P.body)); A.body(K.box(0.36, 0.05, 0.02, 0, y + 0.05, z + 0.18, DARK)); }
     if (has('roofvent')) { A.body(K.box(0.34, 0.07, 0.24, 0, roof + 0.07, rf - 0.18, roofCol)); A.body(K.box(0.28, 0.04, 0.02, 0, roof + 0.07, rf - 0.06, DARK)); }
     if (has('sideintake')) for (const sx of [-1, 1]) A.body(K.box(0.04, 0.24, 0.32, sx * (W / 2 + 0.005), belt - 0.22, rr - 0.25, DARK));
+
+    // ---- details on every car: shut lines, handles, seals, wipers, hooks, plate, antenna
+    const det = shade(P.body, 0.55), trim = M.bumpers === 'chrome' ? CHROME : BLACK;
+    const doorZ = [ws - 0.06, bz - 0.03];
+    if (M.doors === 4) doorZ.push(rr + 0.08);
+    for (const sx of [-1, 1]) {
+      const xs = sx * (W / 2 + 0.004);
+      for (const z of doorZ) A.body(K.box(0.012, belt - sill - 0.2, 0.014, xs, (sill + belt) / 2, z, det));
+      A.body(K.box(0.02, 0.035, 0.13, xs, belt - 0.09, bz - 0.14, trim)); // handles
+      if (M.doors === 4) A.body(K.box(0.02, 0.035, 0.13, xs, belt - 0.09, rr - 0.04, trim));
+      A.body(K.box(0.07, 0.03, ws - rw - 0.1, sx * (gw / 2 + 0.01), belt + 0.005, (ws + rw) / 2 - 0.02, BLACK)); // window seal
+      A.body(K.box(0.42, 0.018, 0.03, sx * 0.24 - 0.06, belt + 0.02, ws + 0.04, BLACK)); // wipers
+    }
+    A.body(K.box(0.05, 0.08, 0.12, W * 0.3, sill + 0.05, zf + 0.03, 0xd81b1b)); // tow hooks
+    A.body(K.box(0.05, 0.08, 0.12, -W * 0.3, sill + 0.05, zr - 0.03, 0xf2c51c));
+    A.body(K.box(W * 0.62, 0.035, 0.55, 0, sill - 0.04, zf - 0.22, 0x3a3d42)); // sump guard
+    A.body(K.box(0.5, 0.13, 0.02, 0, sill + 0.3, zr - 0.012, 0xf3f4f6)); // rear plate
+    A.body(K.box(0.014, 0.12, 0.1, W / 2 + 0.005, belt - 0.14, tz + 0.35, det)); // fuel filler
+    A.body(K.box(0.012, 0.32, 0.012, -W * 0.18, roof + 0.18, rr + 0.25, BLACK)); // antenna
+    if (rw - zr < 0.35) A.body(K.slab(0.4, 0.02, 0.03, 0, 0.1, (belt + roof) / 2 - 0.05, (rw + rr) / 2 - 0.04, BLACK)); // rear wiper on a hatch
+
+    // ---- signature parts
+    if (has('louvres')) {
+      // slats over the engine: on the rear deck if there is one, else across the rear window
+      const deckRun = rw - zr > 0.55;
+      const [z0, y0, z1, y1] = deckRun ? [zr + 0.12, deck + 0.01, rw - 0.08, belt + 0.01] : [rw + 0.06, belt + 0.04, rr - 0.04, roof - 0.02];
+      const ang = Math.atan2(y1 - y0, z1 - z0), len = Math.hypot(z1 - z0, y1 - y0), wl = deckRun ? W * 0.72 : gw * 0.8;
+      for (let k = 0; k < 7; k++) {
+        const t = (k + 0.5) / 7;
+        A.body(K.slab(wl, 0.025, len / 9, -ang + 0.5, 0, y0 + (y1 - y0) * t + 0.03, z0 + (z1 - z0) * t, shade(P.body, 0.7)));
+      }
+    }
+    if (has('roofspoiler')) A.body(K.slab(gw * (1 - tum) + 0.1, 0.04, 0.22, 0.25, 0, roof + 0.05, rr - 0.02, P.body));
+    if (has('sharkfin')) for (const sx of [-1, 1]) A.body(K.plate([[bz + 0.1, belt], [bz - 0.05, roof + 0.03], [bz - 0.3, roof + 0.03], [bz - 0.02, belt]], 0.025, sx * (gw / 2 + 0.03), CHROME));
+    if (has('drl')) for (const sx of [-1, 1]) A.lamp(K.box(0.05, 0.22, 0.03, sx * (W / 2 - 0.2), sill + 0.2, zf + 0.012, 0xfafcff));
+    if (has('fogs')) for (const sx of [-1, 1]) { A.body(K.disc(0.07, 0.04, sx * (W / 2 - 0.32), sill + 0.15, zf + 0.008, BLACK, 12)); A.lamp(K.disc(0.055, 0.03, sx * (W / 2 - 0.32), sill + 0.15, zf + 0.02, 0xfff7da, 12)); }
 
     // wings
     const wing = M.wing || 'none';
@@ -1273,7 +1437,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       tail: (g) => tailGeos.push(g),
       number: (x, y, z, s) => numbers.push([x, y, z, s]),
     };
-    if (BUILDERS[car.id]) BUILDERS[car.id](A, P);
+    if (BUILDERS[car.id]) BUILDERS[car.id](A, P, car);
     else genericCar(A, P, car.model, car);
     body.add(new THREE.Mesh(merge(bodyGeos), mat({ vertexColors: true })));
     const lampMat = ghost ? mat({}) : new THREE.MeshBasicMaterial({ vertexColors: true });

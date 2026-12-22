@@ -53,6 +53,18 @@ Medals and results you earned before achievements existed count straight away. D
 
 The last car. It has the most power, grip and traction in the game, and its own class (★). It unlocks when you have won a rally in all four countries, opened every era and earned every achievement. *Settings → Cars → All open* does not unlock it.
 
+Its body is a rally take on Adrian Newey's racing and road cars, using shapes rather than any real team's livery:
+
+- a teardrop canopy from his hypercar work;
+- a raised nose between separate front wheel pods, from his single-seaters;
+- undercut sidepods;
+- a shark-fin spine running to a two-element wing;
+- a big strake diffuser with a rain light.
+
+For the stages it rides high and adds a four-lamp light bar, a sump guard, mud flaps and wide arches.
+
+The name refers to a real person, so rename the car (in `web/js/cars.js`) before publishing the game.
+
 ## Rallies and stages
 
 | Rally | Stages | Surface | What makes it different |
@@ -79,9 +91,21 @@ Pick a class with the chips at the top of the garage, step through the cars with
 | 2000s | Peugeot 206 WRC, Citroën Xsara WRC, Ford Focus RS WRC |
 | 2010s | Citroën DS3 WRC, Volkswagen Polo R WRC, Toyota Yaris WRC |
 | 2020s | Toyota GR Yaris Rally1, Hyundai i20 N Rally1, Ford Puma Rally1 |
-| ★ Special | Newey Special (4WD, a made-up one-off with everything at maximum) |
+| ★ Special | Newey Special (4WD, a one-off on Adrian Newey design cues, with everything at maximum) |
 
-Later eras have more power, grip and traction. Rear-drive cars step out under power; the four-wheel-drive turbo cars pull hard out of corners. The models are low-poly likenesses with plain paint schemes: no badges, sponsor logos or real team liveries. The car names belong to their trademark owners, so rename the cars (in `web/js/cars.js`) or get permission before publishing the game on Google Play.
+Later eras have more power, grip and traction. Rear-drive cars step out under power; the four-wheel-drive turbo cars pull hard out of corners. The models are low-poly likenesses with plain paint schemes: no badges, sponsor logos or real team liveries. Each one carries the shapes that make the real car recognisable:
+
+- the Saab's rounded fastback;
+- the Stratos's wedge and louvred rear window;
+- the A110's long, low nose;
+- the Celica's oval lamps;
+- the 206's swept 'big eye' headlamps;
+- the Focus's triangular lamps;
+- the DS3's chrome shark-fin pillar;
+- the 2020s cars' slim LED lamps and big hexagonal grilles;
+- the Puma's black arch cladding.
+
+Every car also has door shut lines, handles, wipers, tow hooks, a sump guard and number plates. The car names belong to their trademark owners, so rename the cars (in `web/js/cars.js`) or get permission before publishing the game on Google Play.
 
 ## How to play
 

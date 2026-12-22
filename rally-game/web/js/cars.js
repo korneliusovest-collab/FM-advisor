@@ -117,7 +117,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 0.78, top: 0.88, trac: 0.97, grip: 0.98, loose: 1.03, rot: 0.86, pwr: -0.06, slide: 0.4, resp: 1.05, circle: 0.3, wb: 2.5 },
       sound: { pitch: 1.2, sub: 0.3, pops: 0.2, turbo: 0 },
       wheel: { r: 0.29, w: 0.17, spokes: 4, rim: 0xd9dadc, spokeCol: 0xb9bcc0 },
-      model: { L: 4.2, W: 1.58, nose: 0.66, belt: 0.86, deck: 0.8, roof: 1.42, ws: 0.78, rf: 0.2, rr: -0.78, rw: -1.76, noseRound: 0.38, noseLen: 0.75, noseTaper: 0.22, tailTaper: 0.16, tailLen: 0.6, tumble: 0.22, cw: 0.3,
+      model: { prof: [[-2.02, 0.3], [-2.1, 0.42], [-2.1, 0.62], [-2.03, 0.74], [-1.88, 0.82], [-1.55, 0.86], [0.78, 0.86], [1.35, 0.85], [1.72, 0.81], [1.95, 0.74], [2.07, 0.64], [2.1, 0.44], [2.04, 0.3]], glassProf: [[-1.55, 0.85], [-1.05, 1.17], [-0.7, 1.36], [-0.3, 1.43], [0.2, 1.42], [0.78, 0.85]], doors: 2, L: 4.2, W: 1.58, nose: 0.74, belt: 0.86, deck: 0.8, roof: 1.42, ws: 0.78, rf: 0.2, rr: -0.78, rw: -1.55, noseRound: 0.38, noseLen: 0.75, noseTaper: 0.22, tailTaper: 0.16, tailLen: 0.6, tumble: 0.22, cw: 0.3,
         lamps: 'round2', grille: 'chrome', bumpers: 'chrome', tails: 'round', arches: 'none', spots: 2, wing: 'none', pattern: [], numS: 0.38 },
       paints: [
         { name: 'Cherry', body: 0xb3121a, accent: 0xf2efe6, accent2: 0x15171a },
@@ -131,7 +131,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 0.84, top: 0.9, trac: 0.9, grip: 0.96, loose: 0.98, rot: 1.06, pwr: 0.08, slide: 0.46, resp: 1.0, circle: 0.32, wb: 2.49 },
       sound: { pitch: 1.1, sub: 0.4, pops: 0.6, turbo: 0 },
       wheel: { r: 0.29, w: 0.18, spokes: 4, rim: 0xd9dadc, spokeCol: 0xb9bcc0 },
-      model: { L: 4.27, W: 1.59, nose: 0.8, belt: 0.92, deck: 0.9, roof: 1.37, ws: 0.98, rf: 0.48, rr: -0.55, rw: -1.15, noseRound: 0.1, noseTaper: 0.06, tailTaper: 0.04, tumble: 0.12, cw: 0.26,
+      model: { doors: 2, L: 4.27, W: 1.59, nose: 0.8, belt: 0.92, deck: 0.9, roof: 1.37, ws: 0.98, rf: 0.48, rr: -0.55, rw: -1.15, noseRound: 0.1, noseTaper: 0.06, tailTaper: 0.04, tumble: 0.12, cw: 0.26,
         lamps: 'round2', grille: 'chrome', bumpers: 'chrome', tails: 'round', arches: 'none', spots: 2, wing: 'none', pattern: ['side'], numS: 0.38 },
       paints: [
         { name: 'Ermine', body: 0xf1efe8, accent: 0x1f5c34, accent2: 0x1f5c34 },
@@ -146,7 +146,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 0.97, top: 0.95, trac: 0.94, grip: 1.0, loose: 1.0, rot: 1.08, pwr: 0.09, slide: 0.48, resp: 1.06, circle: 0.3, wb: 2.4 },
       sound: { pitch: 1.12, sub: 0.45, pops: 1.0, turbo: 0 },
       wheel: { r: 0.31, w: 0.22, spokes: 4, rim: 0xe9e9e9, spokeCol: 0xbfc2c6 },
-      model: { L: 4.0, W: 1.6, nose: 0.78, belt: 0.9, deck: 0.88, roof: 1.35, ws: 0.9, rf: 0.4, rr: -0.6, rw: -1.15, noseRound: 0.1, noseTaper: 0.06, tailTaper: 0.04, tumble: 0.12, cw: 0.26,
+      model: { doors: 2, L: 4.0, W: 1.6, nose: 0.78, belt: 0.9, deck: 0.88, roof: 1.35, ws: 0.9, rf: 0.4, rr: -0.6, rw: -1.15, noseRound: 0.1, noseTaper: 0.06, tailTaper: 0.04, tumble: 0.12, cw: 0.26,
         lamps: 'rect', grille: 'black', bumpers: 'black', tails: 'rect', arches: 'box', spots: 4, wing: 'none', pattern: ['side'], numS: 0.38 },
       paints: [
         { name: 'Diamond', body: 0xf3f4f6, accent: 0x1b3c94, accent2: 0xd8222a },
@@ -160,8 +160,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.06, top: 1.0, trac: 0.98, grip: 1.03, loose: 0.97, rot: 1.15, pwr: 0.09, slide: 0.46, resp: 1.15, circle: 0.3, wb: 2.18 },
       sound: { pitch: 0.92, sub: 0.6, pops: 1.2, turbo: 0 },
       wheel: { r: 0.32, w: 0.26, spokes: 5, rim: 0xd8d9db, spokeCol: 0xa9acb0 },
-      model: { L: 3.71, W: 1.75, sill: 0.28, nose: 0.56, belt: 0.84, deck: 0.92, roof: 1.1, ws: 0.62, rf: -0.02, rr: -0.5, rw: -0.72, noseRound: 0.55, noseLen: 0.95, noseTaper: 0.18, tailTaper: 0.05, tumble: 0.3, glassIn: 0.3, cw: 0.16, bp: -0.36,
-        lamps: 'none', grille: 'slot', bumpers: 'body', tails: 'round', arches: 'box', spots: 0, wing: 'lip', parts: ['pod', 'sideintake', 'nob'], pattern: ['stripes'], numS: 0.36, numZ: 0.1 },
+      model: { prof: [[-1.8, 0.28], [-1.86, 0.4], [-1.86, 0.84], [-1.8, 0.92], [-0.72, 0.9], [0.62, 0.84], [1.35, 0.67], [1.78, 0.53], [1.86, 0.42], [1.8, 0.28]], glassProf: [[-0.72, 0.89], [-0.5, 1.1], [0.02, 1.11], [0.62, 0.83]], doors: 2, L: 3.71, W: 1.75, sill: 0.28, nose: 0.56, belt: 0.84, deck: 0.92, roof: 1.1, ws: 0.62, rf: -0.02, rr: -0.5, rw: -0.72, noseRound: 0.55, noseLen: 0.95, noseTaper: 0.18, tailTaper: 0.05, tumble: 0.3, glassIn: 0.3, cw: 0.16, bp: -0.36,
+        lamps: 'none', grille: 'slot', bumpers: 'body', tails: 'round', arches: 'box', spots: 0, wing: 'lip', parts: ['pod', 'sideintake', 'nob', 'louvres', 'roofspoiler'], pattern: ['stripes'], numS: 0.36, numZ: 0.1 },
       paints: [
         { name: 'Verde', body: 0x1e6b3c, accent: 0xf3f4f6, accent2: 0xf3f4f6 },
         { name: 'Arancio', body: 0xe8601c, accent: 0x15171a, accent2: 0x15171a },
@@ -174,8 +174,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 0.93, top: 0.96, trac: 1.04, grip: 1.0, loose: 1.0, rot: 1.2, pwr: 0.08, slide: 0.46, resp: 1.15, circle: 0.3, wb: 2.1 },
       sound: { pitch: 1.08, sub: 0.45, pops: 0.8, turbo: 0 },
       wheel: { r: 0.29, w: 0.2, spokes: 4, rim: 0xd9dadc, spokeCol: 0xb9bcc0 },
-      model: { L: 3.85, W: 1.55, sill: 0.27, nose: 0.6, belt: 0.78, deck: 0.74, roof: 1.12, ws: 0.52, rf: 0.08, rr: -0.55, rw: -1.55, noseRound: 0.45, noseLen: 0.8, noseTaper: 0.22, tailTaper: 0.16, tailLen: 0.55, tumble: 0.18, cw: 0.22, shift: -0.12,
-        lamps: 'round4', grille: 'none', bumpers: 'chrome', tails: 'round', arches: 'lip', spots: 0, wing: 'none', pattern: [], numS: 0.34 },
+      model: { prof: [[-1.86, 0.27], [-1.93, 0.4], [-1.92, 0.62], [-1.84, 0.72], [-1.6, 0.77], [0.52, 0.78], [1.15, 0.73], [1.62, 0.64], [1.88, 0.5], [1.93, 0.38], [1.86, 0.27]], glassProf: [[-1.6, 0.77], [-1.05, 1.03], [-0.55, 1.12], [0.08, 1.12], [0.52, 0.77]], doors: 2, L: 3.85, W: 1.55, sill: 0.27, nose: 0.6, belt: 0.78, deck: 0.74, roof: 1.12, ws: 0.52, rf: 0.08, rr: -0.55, rw: -1.6, noseRound: 0.45, noseLen: 0.8, noseTaper: 0.22, tailTaper: 0.16, tailLen: 0.55, tumble: 0.18, cw: 0.22, shift: -0.12,
+        lamps: 'round4', grille: 'none', bumpers: 'chrome', tails: 'round', arches: 'lip', spots: 0, wing: 'none', parts: ['louvres'], pattern: [], numS: 0.34 },
       paints: [
         { name: 'Bleu', body: 0x1d4f9e, accent: 0xf3f4f6, accent2: 0xf3f4f6 },
         { name: 'Blanc', body: 0xf0efe9, accent: 0x1d4f9e, accent2: 0xd8222a },
@@ -189,7 +189,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.32, top: 1.09, trac: 1.22, grip: 1.0, loose: 1.03, rot: 0.8, pwr: -0.06, slide: 0.4, resp: 0.92, circle: 0.18, wb: 2.22 },
       sound: { pitch: 0.82, sub: 0.7, pops: 1.8, turbo: 1 },
       wheel: { r: 0.33, w: 0.27, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.15, W: 1.8, nose: 0.74, belt: 0.96, deck: 0.94, roof: 1.34, ws: 0.82, rf: 0.2, rr: -0.62, rw: -1.25, noseRound: 0.14, noseTaper: 0.06, tailTaper: 0.05, tumble: 0.12, cw: 0.28,
+      model: { doors: 2, L: 4.15, W: 1.8, nose: 0.74, belt: 0.96, deck: 0.94, roof: 1.34, ws: 0.82, rf: 0.2, rr: -0.62, rw: -1.25, noseRound: 0.14, noseTaper: 0.06, tailTaper: 0.05, tumble: 0.12, cw: 0.28,
         lamps: 'rect', grille: 'black', bumpers: 'body', tails: 'bar', arches: 'box', spots: 0, wing: 'quattro', parts: ['pod', 'hoodvents', 'splitter', 'blackpillars'], pattern: ['side'], numS: 0.38 },
       paints: [
         { name: 'Alpine', body: 0xf3f4f6, accent: 0xd8222a, accent2: 0x15171a },
@@ -204,7 +204,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.08, top: 1.0, trac: 1.16, grip: 1.04, loose: 1.03, rot: 0.96, pwr: 0.02, slide: 0.42, resp: 1.06, circle: 0.18, wb: 2.48 },
       sound: { pitch: 0.96, sub: 0.55, pops: 1.4, turbo: 1 },
       wheel: { r: 0.32, w: 0.25, spokes: 5, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 3.9, W: 1.77, nose: 0.8, belt: 1.0, deck: 1.0, roof: 1.38, ws: 0.98, rf: 0.25, rr: -1.45, rw: -1.8, noseRound: 0.1, noseTaper: 0.05, tailTaper: 0.04, tumble: 0.1, cw: 0.3,
+      model: { doors: 4, L: 3.9, W: 1.77, nose: 0.8, belt: 1.0, deck: 1.0, roof: 1.38, ws: 0.98, rf: 0.25, rr: -1.45, rw: -1.8, noseRound: 0.1, noseTaper: 0.05, tailTaper: 0.04, tumble: 0.1, cw: 0.3,
         lamps: 'round4', grille: 'black', bumpers: 'black', tails: 'rect', arches: 'box', spots: 2, wing: 'roof', parts: ['hoodvents'], pattern: ['sweep'], numS: 0.38 },
       paints: [
         { name: 'Bianco', body: 0xf3f4f6, accent: 0xd8222a, accent2: 0x15171a },
@@ -218,8 +218,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.1, top: 1.03, trac: 1.15, grip: 1.03, loose: 1.02, rot: 0.9, pwr: -0.02, slide: 0.42, resp: 0.98, circle: 0.2, wb: 2.53 },
       sound: { pitch: 0.94, sub: 0.55, pops: 1.3, turbo: 1 },
       wheel: { r: 0.33, w: 0.25, spokes: 5, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.4, W: 1.75, nose: 0.68, belt: 0.94, deck: 0.94, roof: 1.3, ws: 0.86, rf: 0.06, rr: -0.72, rw: -1.75, noseRound: 0.32, noseLen: 0.7, noseTaper: 0.12, tailTaper: 0.06, tumble: 0.14, cw: 0.24,
-        lamps: 'rect', grille: 'slot', bumpers: 'body', tails: 'bar', arches: 'box', spots: 0, wing: 'tail', parts: ['pod', 'hoodvents'], pattern: ['sweep'], numS: 0.38 },
+      model: { prof: [[-2.13, 0.3], [-2.2, 0.44], [-2.2, 0.82], [-2.12, 0.94], [-1.75, 0.93], [0.86, 0.94], [1.6, 0.8], [2.05, 0.66], [2.2, 0.52], [2.2, 0.42], [2.13, 0.3]], glassProf: [[-1.75, 0.93], [-1.2, 1.18], [-0.72, 1.29], [0.06, 1.3], [0.86, 0.93]], doors: 2, L: 4.4, W: 1.75, nose: 0.68, belt: 0.94, deck: 0.94, roof: 1.3, ws: 0.86, rf: 0.06, rr: -0.72, rw: -1.75, noseRound: 0.32, noseLen: 0.7, noseTaper: 0.12, tailTaper: 0.06, tumble: 0.14, cw: 0.24,
+        lamps: 'oval', grille: 'slot', bumpers: 'body', tails: 'bar', arches: 'box', spots: 0, wing: 'tail', parts: ['pod', 'hoodvents'], pattern: ['sweep'], numS: 0.38 },
       paints: [
         { name: 'Super red', body: 0xc8141c, accent: 0xf3f4f6, accent2: 0x15171a },
         { name: 'Super white', body: 0xf3f4f6, accent: 0xc8141c, accent2: 0x15171a },
@@ -232,7 +232,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.12, top: 1.02, trac: 1.15, grip: 1.06, loose: 1.02, rot: 0.92, pwr: 0.0, slide: 0.42, resp: 1.0, circle: 0.19, wb: 2.55 },
       sound: { pitch: 0.92, sub: 0.6, pops: 1.4, turbo: 1 },
       wheel: { r: 0.33, w: 0.25, spokes: 5, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.21, W: 1.74, nose: 0.72, belt: 0.98, deck: 0.98, roof: 1.4, ws: 0.92, rf: 0.2, rr: -1.2, rw: -1.75, noseRound: 0.22, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.14, cw: 0.28,
+      model: { doors: 2, L: 4.21, W: 1.74, nose: 0.72, belt: 0.98, deck: 0.98, roof: 1.4, ws: 0.92, rf: 0.2, rr: -1.2, rw: -1.75, noseRound: 0.22, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.14, cw: 0.28,
         lamps: 'rect', grille: 'slot', bumpers: 'body', tails: 'rect', arches: 'box', spots: 2, wing: 'whale', parts: ['hoodvents', 'splitter'], pattern: ['side'], numS: 0.38 },
       paints: [
         { name: 'Diamond', body: 0xf3f4f6, accent: 0x1b3c94, accent2: 0x1b3c94 },
@@ -247,8 +247,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.17, top: 1.04, trac: 1.2, grip: 1.08, loose: 1.04, rot: 0.98, pwr: 0.03, slide: 0.44, resp: 1.06, circle: 0.16, wb: 2.52 },
       sound: { pitch: 0.86, sub: 0.75, pops: 1.6, turbo: 1 },
       wheel: { r: 0.33, w: 0.26, spokes: 6, rim: 0xc9a227, spokeCol: 0xa8862a },
-      model: { L: 4.34, W: 1.77, nose: 0.74, belt: 0.98, deck: 0.98, roof: 1.39, ws: 0.92, rf: 0.32, rr: -0.72, rw: -1.3, noseRound: 0.22, noseTaper: 0.1, tailTaper: 0.05, tumble: 0.13, cw: 0.26,
-        lamps: 'rect', grille: 'slot', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'tail', parts: ['scoop', 'roofvent', 'splitter'], pattern: ['side'], numS: 0.38 },
+      model: { doors: 4, L: 4.34, W: 1.77, nose: 0.74, belt: 0.98, deck: 0.98, roof: 1.39, ws: 0.92, rf: 0.32, rr: -0.72, rw: -1.3, noseRound: 0.22, noseTaper: 0.1, tailTaper: 0.05, tumble: 0.13, cw: 0.26,
+        lamps: 'rect', grille: 'slot', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'tail', parts: ['scoop', 'roofvent', 'splitter', 'fogs'], pattern: ['side'], numS: 0.38 },
       paints: [
         { name: 'Blue', body: 0x1a3a8c, accent: 0xf5c518, accent2: 0xf3f4f6, rim: 0xc9a227, spoke: 0xa8862a },
         { name: 'White', body: 0xf3f4f6, accent: 0x1a3a8c, accent2: 0xf5c518, rim: 0xc9a227, spoke: 0xa8862a },
@@ -261,8 +261,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.18, top: 1.04, trac: 1.22, grip: 1.07, loose: 1.04, rot: 1.0, pwr: 0.06, slide: 0.44, resp: 1.04, circle: 0.15, wb: 2.51 },
       sound: { pitch: 0.98, sub: 0.6, pops: 1.6, turbo: 1 },
       wheel: { r: 0.33, w: 0.26, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.35, W: 1.77, nose: 0.76, belt: 0.99, deck: 0.99, roof: 1.41, ws: 0.95, rf: 0.33, rr: -0.75, rw: -1.3, noseRound: 0.15, noseTaper: 0.08, tailTaper: 0.05, tumble: 0.13, cw: 0.26,
-        lamps: 'rect', grille: 'mesh', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'tail', parts: ['hoodvents', 'roofvent', 'splitter'], pattern: ['sweep'], numS: 0.38 },
+      model: { doors: 4, L: 4.35, W: 1.77, nose: 0.76, belt: 0.99, deck: 0.99, roof: 1.41, ws: 0.95, rf: 0.33, rr: -0.75, rw: -1.3, noseRound: 0.15, noseTaper: 0.08, tailTaper: 0.05, tumble: 0.13, cw: 0.26,
+        lamps: 'rect', grille: 'mesh', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'tail', parts: ['hoodvents', 'roofvent', 'splitter', 'fogs'], pattern: ['sweep'], numS: 0.38 },
       paints: [
         { name: 'Passion red', body: 0xc8141c, accent: 0xf3f4f6, accent2: 0x15171a },
         { name: 'Scotia white', body: 0xf3f4f6, accent: 0xc8141c, accent2: 0x15171a },
@@ -275,7 +275,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.16, top: 1.05, trac: 1.2, grip: 1.08, loose: 1.03, rot: 0.95, pwr: 0.0, slide: 0.43, resp: 1.02, circle: 0.16, wb: 2.47 },
       sound: { pitch: 0.98, sub: 0.55, pops: 1.5, turbo: 1 },
       wheel: { r: 0.33, w: 0.26, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.1, W: 1.77, nose: 0.72, belt: 0.98, deck: 0.98, roof: 1.38, ws: 0.92, rf: 0.2, rr: -1.25, rw: -1.82, noseRound: 0.24, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.13, cw: 0.3,
+      model: { doors: 2, L: 4.1, W: 1.77, nose: 0.72, belt: 0.98, deck: 0.98, roof: 1.38, ws: 0.92, rf: 0.2, rr: -1.25, rw: -1.82, noseRound: 0.24, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.13, cw: 0.3,
         lamps: 'rect', grille: 'slot', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'wrc', parts: ['hoodvents', 'roofvent', 'splitter'], pattern: ['sweep'], numS: 0.38 },
       paints: [
         { name: 'Red', body: 0xc8141c, accent: 0xf3f4f6, accent2: 0x15171a },
@@ -290,8 +290,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.21, top: 1.05, trac: 1.24, grip: 1.11, loose: 1.05, rot: 1.04, pwr: 0.04, slide: 0.45, resp: 1.1, circle: 0.15, wb: 2.47 },
       sound: { pitch: 1.0, sub: 0.55, pops: 1.6, turbo: 1 },
       wheel: { r: 0.34, w: 0.27, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.0, W: 1.77, nose: 0.7, belt: 1.0, deck: 1.0, roof: 1.38, ws: 0.78, rf: -0.02, rr: -1.5, rw: -1.88, noseRound: 0.34, noseLen: 0.7, noseTaper: 0.15, tailTaper: 0.08, tumble: 0.15, cw: 0.32,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'vertical', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'hoodvents'], pattern: ['sweep'], numS: 0.38 },
+      model: { prof: [[-1.93, 0.3], [-2.0, 0.44], [-2.0, 0.86], [-1.94, 1.0], [-1.88, 1.0], [0.78, 1.0], [1.3, 0.87], [1.75, 0.74], [1.98, 0.58], [2.0, 0.44], [1.93, 0.3]], glassProf: [[-1.88, 0.99], [-1.62, 1.3], [-1.3, 1.37], [-0.02, 1.38], [0.78, 0.99]], doors: 2, L: 4.0, W: 1.77, nose: 0.7, belt: 1.0, deck: 1.0, roof: 1.38, ws: 0.78, rf: -0.02, rr: -1.5, rw: -1.88, noseRound: 0.34, noseLen: 0.7, noseTaper: 0.15, tailTaper: 0.08, tumble: 0.15, cw: 0.32,
+        lamps: 'bigeye', grille: 'mesh', bumpers: 'body', tails: 'vertical', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'hoodvents'], pattern: ['sweep'], numS: 0.38 },
       paints: [
         { name: 'Blanc', body: 0xf3f4f6, accent: 0x1b3c94, accent2: 0xd8222a },
         { name: 'Bleu', body: 0x1b3c94, accent: 0xf3f4f6, accent2: 0xf2c51c },
@@ -304,8 +304,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.21, top: 1.05, trac: 1.24, grip: 1.12, loose: 1.04, rot: 0.98, pwr: 0.02, slide: 0.44, resp: 1.06, circle: 0.15, wb: 2.55 },
       sound: { pitch: 1.0, sub: 0.55, pops: 1.6, turbo: 1 },
       wheel: { r: 0.34, w: 0.27, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.17, W: 1.77, nose: 0.7, belt: 0.99, deck: 0.99, roof: 1.38, ws: 0.8, rf: 0.0, rr: -1.5, rw: -1.95, noseRound: 0.36, noseLen: 0.72, noseTaper: 0.16, tailTaper: 0.08, tumble: 0.15, cw: 0.32,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter'], pattern: ['side', 'lower'], numS: 0.38 },
+      model: { doors: 2, L: 4.17, W: 1.77, nose: 0.7, belt: 0.99, deck: 0.99, roof: 1.38, ws: 0.8, rf: 0.0, rr: -1.5, rw: -1.95, noseRound: 0.36, noseLen: 0.72, noseTaper: 0.16, tailTaper: 0.08, tumble: 0.15, cw: 0.32,
+        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'fogs'], pattern: ['side', 'lower'], numS: 0.38 },
       paints: [
         { name: 'Rouge', body: 0xc8141c, accent: 0xf3f4f6, accent2: 0x1b3c94 },
         { name: 'Blanc', body: 0xf3f4f6, accent: 0xc8141c, accent2: 0x1b3c94 },
@@ -318,8 +318,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.22, top: 1.06, trac: 1.23, grip: 1.11, loose: 1.05, rot: 0.96, pwr: 0.0, slide: 0.44, resp: 1.03, circle: 0.15, wb: 2.64 },
       sound: { pitch: 0.97, sub: 0.6, pops: 1.6, turbo: 1 },
       wheel: { r: 0.34, w: 0.27, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.36, W: 1.77, nose: 0.72, belt: 1.0, deck: 1.02, roof: 1.46, ws: 0.85, rf: 0.1, rr: -1.55, rw: -2.0, noseRound: 0.3, noseTaper: 0.13, tailTaper: 0.06, tumble: 0.14, cw: 0.3, bp: -0.42,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'vertical', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'hoodvents'], pattern: ['sweep'], numS: 0.36, numZ: 0.2 },
+      model: { glassProf: [[-2.0, 1.01], [-1.72, 1.37], [-1.2, 1.46], [-0.3, 1.47], [0.1, 1.45], [0.85, 1.0]], doors: 4, L: 4.36, W: 1.77, nose: 0.72, belt: 1.0, deck: 1.02, roof: 1.46, ws: 0.85, rf: 0.1, rr: -1.55, rw: -2.0, noseRound: 0.3, noseTaper: 0.13, tailTaper: 0.06, tumble: 0.14, cw: 0.3, bp: -0.42,
+        lamps: 'triangle', grille: 'mesh', bumpers: 'body', tails: 'vertical', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'hoodvents'], pattern: ['sweep'], numS: 0.36, numZ: 0.2 },
       paints: [
         { name: 'Performance blue', body: 0x1b3c94, accent: 0xf3f4f6, accent2: 0x5ec3f0 },
         { name: 'Frozen white', body: 0xf3f4f6, accent: 0x1b3c94, accent2: 0x5ec3f0 },
@@ -333,8 +333,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.2, top: 1.05, trac: 1.25, grip: 1.13, loose: 1.05, rot: 1.0, pwr: 0.03, slide: 0.44, resp: 1.1, circle: 0.14, wb: 2.46 },
       sound: { pitch: 1.04, sub: 0.5, pops: 1.6, turbo: 1 },
       wheel: { r: 0.35, w: 0.27, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 3.95, W: 1.82, nose: 0.72, belt: 1.0, deck: 1.0, roof: 1.42, ws: 0.82, rf: 0.02, rr: -1.45, rw: -1.82, noseRound: 0.3, noseLen: 0.65, noseTaper: 0.12, tailTaper: 0.06, tumble: 0.14, cw: 0.32,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'vertical', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'canards', 'blackpillars'], pattern: ['twotone', 'sweep'], numS: 0.38 },
+      model: { doors: 2, L: 3.95, W: 1.82, nose: 0.72, belt: 1.0, deck: 1.0, roof: 1.42, ws: 0.82, rf: 0.02, rr: -1.45, rw: -1.82, noseRound: 0.3, noseLen: 0.65, noseTaper: 0.12, tailTaper: 0.06, tumble: 0.14, cw: 0.32,
+        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'vertical', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'canards', 'blackpillars', 'sharkfin', 'drl'], pattern: ['twotone', 'sweep'], numS: 0.38 },
       paints: [
         { name: 'Rouge', body: 0xc8141c, roof: 0xf3f4f6, accent: 0xf3f4f6, accent2: 0x15171a },
         { name: 'Blanc', body: 0xf3f4f6, roof: 0x15171a, accent: 0xc8141c, accent2: 0x15171a },
@@ -347,8 +347,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.22, top: 1.05, trac: 1.25, grip: 1.13, loose: 1.05, rot: 0.98, pwr: 0.02, slide: 0.44, resp: 1.1, circle: 0.14, wb: 2.48 },
       sound: { pitch: 1.04, sub: 0.5, pops: 1.6, turbo: 1 },
       wheel: { r: 0.35, w: 0.27, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 3.98, W: 1.82, nose: 0.74, belt: 1.0, deck: 1.0, roof: 1.42, ws: 0.85, rf: 0.08, rr: -1.45, rw: -1.85, noseRound: 0.24, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.13, cw: 0.32,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'canards'], pattern: ['sweep', 'lower'], numS: 0.38 },
+      model: { doors: 2, L: 3.98, W: 1.82, nose: 0.74, belt: 1.0, deck: 1.0, roof: 1.42, ws: 0.85, rf: 0.08, rr: -1.45, rw: -1.85, noseRound: 0.24, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.13, cw: 0.32,
+        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'rect', arches: 'wide', spots: 0, wing: 'wrc', parts: ['roofvent', 'splitter', 'canards', 'drl'], pattern: ['sweep', 'lower'], numS: 0.38 },
       paints: [
         { name: 'Pure white', body: 0xf3f4f6, accent: 0x1b3c94, accent2: 0x15171a },
         { name: 'Deep black', body: 0x1b1d21, accent: 0xf3f4f6, accent2: 0x1b3c94 },
@@ -361,8 +361,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.3, top: 1.08, trac: 1.27, grip: 1.16, loose: 1.05, rot: 1.0, pwr: 0.04, slide: 0.45, resp: 1.12, circle: 0.13, wb: 2.51 },
       sound: { pitch: 1.06, sub: 0.5, pops: 1.7, turbo: 1 },
       wheel: { r: 0.35, w: 0.28, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.08, W: 1.875, nose: 0.7, belt: 1.0, deck: 1.02, roof: 1.42, ws: 0.8, rf: 0.0, rr: -1.45, rw: -1.9, noseRound: 0.32, noseLen: 0.65, noseTaper: 0.12, tailTaper: 0.06, tumble: 0.15, cw: 0.32,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'vertical', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser'], pattern: ['sweep', 'lower'], numS: 0.38 },
+      model: { doors: 2, L: 4.08, W: 1.875, nose: 0.7, belt: 1.0, deck: 1.02, roof: 1.42, ws: 0.8, rf: 0.0, rr: -1.45, rw: -1.9, noseRound: 0.32, noseLen: 0.65, noseTaper: 0.12, tailTaper: 0.06, tumble: 0.15, cw: 0.32,
+        lamps: 'slim', grille: 'hex', bumpers: 'body', tails: 'vertical', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser'], pattern: ['sweep', 'lower'], numS: 0.38 },
       paints: [
         { name: 'White', body: 0xf3f4f6, accent: 0xd8222a, accent2: 0x15171a },
         { name: 'Black', body: 0x1b1d21, accent: 0xd8222a, accent2: 0xf3f4f6 },
@@ -376,8 +376,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.33, top: 1.09, trac: 1.28, grip: 1.16, loose: 1.06, rot: 1.02, pwr: 0.04, slide: 0.45, resp: 1.12, circle: 0.13, wb: 2.63 },
       sound: { pitch: 1.06, sub: 0.5, pops: 1.8, turbo: 1 },
       wheel: { r: 0.36, w: 0.28, spokes: 6, rim: 0x2a2c30, spokeCol: 0x45484d },
-      model: { L: 4.1, W: 1.875, nose: 0.7, belt: 1.02, deck: 1.04, roof: 1.4, ws: 0.8, rf: -0.05, rr: -1.2, rw: -1.9, noseRound: 0.32, noseLen: 0.62, noseTaper: 0.12, tailTaper: 0.06, tumble: 0.17, cw: 0.36,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'bar', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser'], pattern: ['sweep', 'lower'], numS: 0.38 },
+      model: { glassProf: [[-1.9, 1.01], [-1.55, 1.24], [-1.2, 1.38], [-0.05, 1.4], [0.8, 1.01]], doors: 2, L: 4.1, W: 1.875, nose: 0.7, belt: 1.02, deck: 1.04, roof: 1.4, ws: 0.8, rf: -0.05, rr: -1.2, rw: -1.9, noseRound: 0.32, noseLen: 0.62, noseTaper: 0.12, tailTaper: 0.06, tumble: 0.17, cw: 0.36,
+        lamps: 'slim', grille: 'hex', bumpers: 'body', tails: 'bar', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser'], pattern: ['sweep', 'lower'], numS: 0.38 },
       paints: [
         { name: 'White', body: 0xf3f4f6, accent: 0xd8222a, accent2: 0x15171a },
         { name: 'Matte black', body: 0x202226, accent: 0xd8222a, accent2: 0xf3f4f6 },
@@ -390,8 +390,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.33, top: 1.09, trac: 1.28, grip: 1.17, loose: 1.05, rot: 1.0, pwr: 0.03, slide: 0.45, resp: 1.12, circle: 0.13, wb: 2.58 },
       sound: { pitch: 1.06, sub: 0.5, pops: 1.8, turbo: 1 },
       wheel: { r: 0.36, w: 0.28, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.13, W: 1.875, nose: 0.72, belt: 1.0, deck: 1.02, roof: 1.42, ws: 0.85, rf: 0.05, rr: -1.4, rw: -1.92, noseRound: 0.28, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.15, cw: 0.34,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'bar', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser'], pattern: ['sweep'], numS: 0.38 },
+      model: { doors: 2, L: 4.13, W: 1.875, nose: 0.72, belt: 1.0, deck: 1.02, roof: 1.42, ws: 0.85, rf: 0.05, rr: -1.4, rw: -1.92, noseRound: 0.28, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.15, cw: 0.34,
+        lamps: 'slim', grille: 'hex', bumpers: 'body', tails: 'bar', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser'], pattern: ['sweep'], numS: 0.38 },
       paints: [
         { name: 'Performance blue', body: 0x10285a, accent: 0xe86a1c, accent2: 0xf3f4f6 },
         { name: 'Polar white', body: 0xf3f4f6, accent: 0x10285a, accent2: 0xe86a1c },
@@ -404,8 +404,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       phys: { pow: 1.34, top: 1.09, trac: 1.28, grip: 1.15, loose: 1.06, rot: 0.97, pwr: 0.02, slide: 0.44, resp: 1.08, circle: 0.13, wb: 2.59 },
       sound: { pitch: 1.02, sub: 0.55, pops: 1.8, turbo: 1 },
       wheel: { r: 0.36, w: 0.28, spokes: 6, rim: 0xe9e9e9, spokeCol: 0xc9ccd0 },
-      model: { L: 4.2, W: 1.875, sill: 0.34, nose: 0.8, belt: 1.08, deck: 1.08, roof: 1.5, ws: 0.85, rf: 0.05, rr: -1.3, rw: -1.95, noseRound: 0.3, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.15, cw: 0.36,
-        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'bar', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser', 'skirts'], pattern: ['sweep', 'lower'], numS: 0.4 },
+      model: { doors: 4, L: 4.2, W: 1.875, sill: 0.34, nose: 0.8, belt: 1.08, deck: 1.08, roof: 1.5, ws: 0.85, rf: 0.05, rr: -1.3, rw: -1.95, noseRound: 0.3, noseTaper: 0.1, tailTaper: 0.06, tumble: 0.15, cw: 0.36,
+        lamps: 'slim', grille: 'hex', bumpers: 'body', tails: 'bar', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser', 'skirts', 'cladding'], pattern: ['sweep', 'lower'], numS: 0.4 },
       paints: [
         { name: 'Blue', body: 0x1b3c94, accent: 0xf3f4f6, accent2: 0x5ec3f0 },
         { name: 'White', body: 0xf3f4f6, accent: 0x1b3c94, accent2: 0x15171a },
@@ -415,7 +415,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     // ---- the one-off: the reward for finishing the career ----
     era({
       id: 'newey', name: 'Newey Special', cls: 'special', year: 'One-off', drive: '4WD', num: 1,
-      blurb: 'Everything turned up to the maximum: the most power, grip and traction in the garage. The reward for finishing the career.',
+      blurb: 'A rally one-off built from cues of Adrian Newey\'s racing and road cars: teardrop canopy, raised nose, shark fin and the most power and grip in the garage.',
+      eye: [1.17, 0.3],
       phys: { pow: 1.5, top: 1.15, trac: 1.36, grip: 1.24, loose: 1.08, rot: 1.04, pwr: 0.04, slide: 0.45, resp: 1.16, circle: 0.12, wb: 2.6 },
       stats: { power: 10, traction: 10, agility: 10 },
       sound: { pitch: 1.14, sub: 0.45, pops: 2, turbo: 1 },
