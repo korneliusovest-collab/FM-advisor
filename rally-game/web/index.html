@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Pacenote Rally</title>
-<meta name="claude:search" content="A 3D rally racing game for phones and browsers with a co-driver reading pace notes aloud. Sixteen point-to-point special stages in four rallies: Swedish snow and ice between snowbanks and frozen lakes, Finnish forest gravel with big jumps, Spanish mountain tarmac with hairpins and vineyards, and Dakar-style Sahara sand past dunes and an oasis. Drive single stages for gold, silver or bronze against your ghost, run a full four-stage rally against nine computer crews, or build a custom rally from three to five stages. Twenty-five low-poly cars in nine classes from 1960s saloons through 1970s rear-drive cars, Group B, Group A and World Rally Cars to 2020s hybrids, with leaderboards per class. A career earns XP from rally finishes and unlocks each era of cars with enough XP and a podium in the era before.">
+<meta name="claude:search" content="A 3D rally racing game for phones and browsers with a co-driver reading pace notes aloud. Sixteen point-to-point special stages in four rallies: Swedish snow and ice between snowbanks and frozen lakes, Finnish forest gravel with big jumps, Spanish mountain tarmac with hairpins and vineyards, and Dakar-style Sahara sand past dunes and an oasis. Drive single stages for gold, silver or bronze against your ghost, run a full four-stage rally against nine computer crews, or build a custom rally from three to five stages. Twenty-six low-poly cars in classes from 1960s saloons through 1970s rear-drive cars, Group B, Group A and World Rally Cars to 2020s hybrids, with leaderboards per class. A career earns XP from rally finishes and unlocks each era of cars with enough XP and a podium in the era before. Thirty achievements in bronze, silver, gold and platinum tiers, from finishing a first stage to winning in every class; earning them all, with every era and a win in every country, unlocks the Newey Special, a one-off car with the most power and grip in the game.">
 <meta name="theme-color" content="#121316">
 <style>
 @font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2");font-weight:800;font-style:italic;font-display:swap}
@@ -88,12 +88,12 @@ body.portrait .rally .flag{grid-row:auto}
 body.portrait .rally .rm{display:none}
 
 /* career, modes, rally and custom panels */
-.career{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;background:rgba(12,13,15,.62);border-radius:6px;padding:6px 10px 7px}
+.career{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;align-items:center;background:rgba(12,13,15,.62);border-radius:6px;padding:6px 10px 7px}
 .career b{font:var(--disp);font-size:21px;line-height:1;color:#ffd400}
 .career span{font-size:14px;color:#d6d8dc;line-height:1.2}
 .career em{font-style:normal;color:#fff}
-.career i{grid-column:1/3;display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
-.career s{display:block;height:100%;background:#ffd400;text-decoration:none}
+.career > i{grid-column:1/4;display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
+.career > i s{display:block;height:100%;background:#ffd400;text-decoration:none}
 .modes{display:flex;background:rgba(12,13,15,.62);border-radius:6px;padding:3px;gap:3px;flex:none}
 .modes button{flex:1;min-height:40px;border-radius:4px;font:var(--disp);font-size:19px;color:#d6d8dc}
 .modes button.sel{background:var(--paper);color:var(--ink)}
@@ -126,6 +126,7 @@ body.portrait .rally .rm{display:none}
 .cls.sel{background:var(--paper);color:var(--ink)}
 .cls.locked{color:rgba(255,255,255,.5)}
 .cls.locked.sel{color:#6b6d72}
+.cls[data-c=special]{color:#5eead4}.cls[data-c=special].sel{color:#0f766e}
 .lk{width:9px;height:11px;margin-right:3px;vertical-align:-1px}
 .garage.locked #carName{opacity:.65}
 .garage.locked .car-blurb{color:#ffd400;display:block!important}
@@ -137,6 +138,37 @@ body.portrait #menu{overflow-y:auto;touch-action:pan-y;grid-template-rows:max-co
 body.portrait .menu-l{overflow:visible}
 body.portrait .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 body.portrait #btnStart{position:sticky;bottom:calc(6px + var(--sb));z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+
+/* achievements */
+.achbtn{display:flex;align-items:center;gap:4px;min-height:36px;padding:4px 9px;border-radius:18px;background:rgba(255,255,255,.12);color:#ffd400;font:var(--disp);font-size:18px}
+.achbtn svg{width:20px;height:20px}
+.toasts{position:fixed;left:calc(12px + var(--sl));top:calc(46px + var(--st));display:flex;flex-direction:column;gap:6px;z-index:8;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;min-width:220px;max-width:min(360px,calc(100vw - 24px));padding:7px 14px 8px 8px;border-radius:8px;background:var(--paper);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.35),inset 4px 0 0 var(--t);
+  transform:translateY(-8px);opacity:0;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:none}
+.toast i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--t);color:#fff}
+.toast i svg{width:22px;height:22px}
+.toast small{display:block;font-size:13px;color:var(--mute);line-height:1.1}
+.toast b{display:block;font:var(--disp);font-size:22px;line-height:1.05}
+.toast span{display:block;font-size:14px;color:#3d3f44;line-height:1.15}
+.panel.ach-panel{width:min(760px,100%);gap:8px}
+.ach-head{display:flex;align-items:center;gap:12px}
+.ach-head span{flex:1;color:var(--mute);font-size:18px}
+.ach-head .btn{min-height:40px;padding:6px 18px}
+.ach-newey{margin:0;padding:8px 10px;border-radius:6px;background:#e9f7f5;box-shadow:inset 4px 0 0 #14b8a6;font-size:16px;line-height:1.25}
+.ach-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 12px;overflow:auto;touch-action:pan-y;min-height:0}
+.ach-tier{grid-column:1/-1;margin:6px 0 0;font:var(--disp);font-size:20px;display:flex;align-items:center;gap:8px}
+.ach-tier::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--t)}
+.ach{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;padding:5px 6px;border-radius:6px;background:#ebe9e3}
+.ach i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#cfccc4;color:#f7f6f2}
+.ach i svg{width:19px;height:19px}
+.ach b{display:block;font-weight:600;font-size:17px;line-height:1.1}
+.ach span{display:block;font-size:14px;color:var(--mute);line-height:1.15}
+.ach em{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap;text-align:right}
+.ach.got{background:#fff;box-shadow:inset 0 0 0 1.5px var(--t)}
+.ach.got i{background:var(--t)}
+.ach.got em{color:#18794e}
+body.portrait .toasts{top:calc(46px + var(--st))}
 
 /* ---------- panels (settings, pause, results) ---------- */
 .modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,9,11,.55);padding:16px;z-index:5}
@@ -256,7 +288,7 @@ body.portrait .note{left:12px;transform:none}
 
 <section id="menu" class="hidden">
   <div class="menu-l">
-    <h1 class="logo">Pacenote Rally<span>Four rallies. Sixteen stages. Twenty-five cars.</span></h1>
+    <h1 class="logo">Pacenote Rally<span>Four rallies. Sixteen stages. Twenty-six cars.</span></h1>
     <div id="career" class="career" aria-live="polite"></div>
     <div id="modes" class="modes" role="tablist" aria-label="Mode"><button data-m="stage" role="tab">Single stage</button><button data-m="rally" role="tab">Rally</button><button data-m="custom" role="tab">Custom rally</button></div>
     <div id="rallies" class="rallies" role="tablist" aria-label="Rally"></div>
@@ -333,6 +365,14 @@ body.portrait .note{left:12px;transform:none}
 
 <section id="results" class="modal hidden"><div class="panel wide" id="resBody"></div></section>
 
+<section id="achs" class="modal hidden">
+  <div class="panel ach-panel">
+    <div class="ach-head"><h2>Achievements</h2><span id="achCount"></span><button id="btnAchClose" class="btn go">Done</button></div>
+    <p id="achNewey" class="ach-newey"></p>
+    <div id="achList" class="ach-list"></div>
+  </div>
+</section>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="menuMsg" class="menu-msg" role="status"></div>
 <div id="loading" class="loading">Building stage…</div>
 
@@ -341,6 +381,7 @@ body.portrait .note{left:12px;transform:none}
 <script src="js/cars.js"></script>
 <script src="js/pars.js"></script>
 <script src="js/rally.js"></script>
+<script src="js/achievements.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/world.js"></script>

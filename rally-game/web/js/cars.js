@@ -85,6 +85,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     { id: '00s', short: '00s', name: '2000s', long: 'World Rally Cars, 2000s', years: '2000–10' },
     { id: '10s', short: '10s', name: '2010s', long: 'World Rally Cars, 2010s', years: '2011–21' },
     { id: '20s', short: '20s', name: '2020s', long: 'Rally1 hybrids', years: '2022–' },
+    { id: 'special', short: '★', name: 'Special', long: 'One of a kind', years: 'One-off' },
   ];
   G.classById = (id) => G.CLASSES.find((c) => c.id === id) || G.CLASSES[0];
 
@@ -409,6 +410,22 @@ var PR = typeof PR !== 'undefined' ? PR : {};
         { name: 'Blue', body: 0x1b3c94, accent: 0xf3f4f6, accent2: 0x5ec3f0 },
         { name: 'White', body: 0xf3f4f6, accent: 0x1b3c94, accent2: 0x15171a },
         { name: 'Green', body: 0x1e6b4a, accent: 0x15171a, accent2: 0xf3f4f6 },
+      ],
+    }),
+    // ---- the one-off: the reward for finishing the career ----
+    era({
+      id: 'newey', name: 'Newey Special', cls: 'special', year: 'One-off', drive: '4WD', num: 1,
+      blurb: 'Everything turned up to the maximum: the most power, grip and traction in the garage. The reward for finishing the career.',
+      phys: { pow: 1.5, top: 1.15, trac: 1.36, grip: 1.24, loose: 1.08, rot: 1.04, pwr: 0.04, slide: 0.45, resp: 1.16, circle: 0.12, wb: 2.6 },
+      stats: { power: 10, traction: 10, agility: 10 },
+      sound: { pitch: 1.14, sub: 0.45, pops: 2, turbo: 1 },
+      wheel: { r: 0.36, w: 0.3, spokes: 6, rim: 0x15171a, spokeCol: 0x14b8a6 },
+      model: { L: 4.3, W: 1.95, sill: 0.3, nose: 0.6, belt: 0.92, deck: 1.0, roof: 1.3, ws: 0.68, rf: -0.2, rr: -1.05, rw: -1.85, noseRound: 0.42, noseLen: 0.85, noseTaper: 0.16, tailTaper: 0.06, tumble: 0.22, cw: 0.34,
+        lamps: 'slim', grille: 'mesh', bumpers: 'body', tails: 'bar', arches: 'wide', spots: 0, wing: 'big', parts: ['roofvent', 'splitter', 'canards', 'diffuser', 'skirts', 'scoop', 'blackpillars'], pattern: ['sweep', 'lower'], numS: 0.4 },
+      paints: [
+        { name: 'Prototype', body: 0xf3f4f6, accent: 0x14b8a6, accent2: 0x15171a, rim: 0x15171a, spoke: 0x14b8a6 },
+        { name: 'Carbon', body: 0x24272c, accent: 0x14b8a6, accent2: 0xf3f4f6, rim: 0x15171a, spoke: 0x14b8a6 },
+        { name: 'Gold', body: 0xc9a227, accent: 0x15171a, accent2: 0xf3f4f6, rim: 0x15171a, spoke: 0xc9a227 },
       ],
     }),
   );

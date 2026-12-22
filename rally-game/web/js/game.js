@@ -40,6 +40,10 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   const isOpen = (c) => G.classOpen(career, c.cls, S.allCars);
   const clsName = (id) => G.classById(id).name;
   let raceRun = null; // the rally this race belongs to, or null for a single stage
+  store.ach = store.ach || {};
+  store.stats = Object.assign({ km: 0, maxAir: 0, maxKmh: 0 }, store.stats || {});
+  const stats = store.stats;
+  let airRun = 0, achT = 0, liveDirty = false;
 
   // Target times per car and stage from the test driver (pars.js, made by node tools/sim.js cars)
   const par = (id) => G.parFor(CAR.id, id);
@@ -506,7 +510,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     let restarted = false;
     if (raceRun) {
       raceRun.pen = raceRun.pen || [];
-      if (raceRun.inStage) { raceRun.pen[raceRun.idx] = (raceRun.pen[raceRun.idx] || 0) + 10; restarted = true; }
+      if (raceRun.inStage) { raceRun.pen[raceRun.idx] = (raceRun.pen[raceRun.idx] || 0) + 10; restarted = true; raceRun.dirty = true; }
       raceRun.inStage = true; save();
       penalty = raceRun.pen[raceRun.idx] || 0;
     }
@@ -534,6 +538,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     car.reset(Math.max(T.carS, s));
     steerState.v = 0;
     penalty += 5;
+    if (raceRun) raceRun.dirty = true;
     skids.lift(0); skids.lift(1);
     flash(why + '  +5s', 'warn', 2);
     vibrate(60);
@@ -562,7 +567,10 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       store.best[bestKey(id)] = { time: finishT, splits: splitTimes.slice(), ghost: ghostRec, medal: medal ? medal[0] : null, car: CAR.id, date: Date.now() };
       save();
     }
-    if (raceRun) return showRallyResults(medal);
+    // stats and achievements for this finish
+    stats.km += (T.finishS - T.startS) / 1000;
+    const ev = { stage: { penalty } };
+    if (raceRun) { showRallyResults(medal, ev); awardAch(ev); return; }
     const next = G.STAGES[(stageIdx + 1) % G.STAGES.length];
     const parts = ['<div class="res-l">'];
     parts.push(`<p class="kicker">${T.def.name} · ${T.surface.name} · ${CAR.name}</p>`);
@@ -579,13 +587,14 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     parts.push(`<div class="actions"><button class="btn go" id="rRetry">Retry</button><button class="btn" id="rNext">Next: ${next.name}</button><button class="btn ghost" id="rMenu">Menu</button></div></div>`);
     $('resBody').innerHTML = parts.join('');
     show('results', true);
+    awardAch(ev);
     $('rRetry').onclick = () => { show('results', false); startRace(); };
     $('rNext').onclick = () => { show('results', false); loadStage((stageIdx + 1) % G.STAGES.length, startRace); };
     $('rMenu').onclick = () => toMenu();
   }
 
   // a stage of a rally is done: the stage order, the standings, and at the end the XP
-  function showRallyResults(medal) {
+  function showRallyResults(medal, ev) {
     const r = raceRun;
     r.times.push(finishT); r.inStage = false; r.idx++;
     const k = r.times.length - 1, nSt = r.stages.length;
@@ -602,8 +611,9 @@ var PR = typeof PR !== 'undefined' ? PR : {};
       xp = G.rallyXP(oPos, nSt, wins);
       xp.wins_n = wins;
       opened = G.recordRally(career, r.key, r.cls, oPos, xp.total);
+      ev.rally = { pos: oPos, n: nSt, wins, key: r.key, diff: r.diff, dirty: !!r.dirty, worst: r.worst || 0 };
       store.run = run = null;
-    }
+    } else r.worst = Math.max(r.worst || 0, oPos);
     save();
     const parts = ['<div class="res-l">'];
     if (!last) {
@@ -739,6 +749,12 @@ var PR = typeof PR !== 'undefined' ? PR : {};
         if (landing > 3) { audio.thud(landing); vis.bYV -= landing * 0.12; shake = Math.max(shake, Math.min(0.25, landing * 0.02)); if (landing > 7) vibrate(30); }
         if (!fin) {
           raceT += dt;
+          // longest jump and top speed, for the achievements
+          if (car.air) airRun += car.speed * dt;
+          else if (airRun > 0) { if (airRun > stats.maxAir) { stats.maxAir = airRun; liveDirty = true; } airRun = 0; }
+          if (car.speed * 3.6 > stats.maxKmh + 0.5) { stats.maxKmh = car.speed * 3.6; liveDirty = true; }
+          achT -= dt;
+          if (liveDirty && achT <= 0) { achT = 0.5; liveDirty = false; awardAch({}, true); }
           // progress along the stage (no skipping big chunks)
           const q = car.q;
           if (q.ok) {
@@ -817,13 +833,70 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     renderStart();
   }
 
+  const TROPHY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1.2 1.8A5 5 0 0 1 7 9zm10 0v2c0 .3 0 .5-.2.8A2 2 0 0 0 18 8V7z"/></svg>';
   function renderCareer() {
     const n = G.nextNeeds(career);
-    if (!n) { $('career').innerHTML = `<b>${career.xp} XP</b><span>Every era is open</span>`; return; }
+    const got = G.ACHIEVEMENTS.filter((a) => store.ach[a.id]).length;
+    const btn = `<button id="btnAch" class="achbtn" aria-label="Achievements, ${got} of ${G.ACHIEVEMENTS.length}">${TROPHY}<span>${got}/${G.ACHIEVEMENTS.length}</span></button>`;
+    if (!n) {
+      const ny = career.unlocked.includes('special');
+      $('career').innerHTML = `<b>${career.xp} XP</b><span>Every era is open${ny ? ' · Newey Special unlocked' : ' · next: the Newey Special'}</span>${btn}`;
+      return;
+    }
     const from = G.XP_NEED[n.podiumIn] || 0;
     const f = clamp((career.xp - from) / (n.xp - from), 0, 1);
-    $('career').innerHTML = `<b>${career.xp} XP</b><span>Next era: <em>${clsName(n.era)}</em> · ${n.xp} XP${n.xpOk ? ' ✓' : ''} · podium in a ${clsName(n.podiumIn)} rally${n.podiumOk ? ' ✓' : ''}</span><i><s style="width:${(f * 100).toFixed(1)}%"></s></i>`;
+    $('career').innerHTML = `<b>${career.xp} XP</b><span>Next era: <em>${clsName(n.era)}</em> · ${n.xp} XP${n.xpOk ? ' ✓' : ''} · podium in a ${clsName(n.podiumIn)} rally${n.podiumOk ? ' ✓' : ''}</span>${btn}<i><s style="width:${(f * 100).toFixed(1)}%"></s></i>`;
   }
+  $('career').addEventListener('click', (e) => { if (e.target.closest('#btnAch')) openAch(); });
+
+  // ---- achievements ------------------------------------------------------------------------
+  const achCtx = (ev) => ({ store, career, st: stats, ev: ev || {} });
+  // check, record and announce; also opens the Newey Special when everything is done
+  function awardAch(ev, liveOnly) {
+    const got = G.checkAchievements(achCtx(ev), liveOnly);
+    let newey = false;
+    if (!career.unlocked.includes('special') && G.neweyNeeds(achCtx(ev)).ok) { career.unlocked.push('special'); newey = true; }
+    save();
+    if (!got.length && !newey) return;
+    if (got.length > 4) toast(`${got.length} achievements unlocked`, G.TIERS[Math.max(...got.map((a) => a.tier))]);
+    else for (const a of got) toast(a.name, G.TIERS[a.tier], a.text);
+    if (newey) toast('Newey Special unlocked!', { name: 'Garage', col: '#14b8a6' }, 'The one-off is in the garage, in the ★ class.');
+    vibrate(40);
+    if (state === 'menu') { renderGarage(); renderMenu(); }
+  }
+  let toastQ = Promise.resolve();
+  function toast(title, tier, sub) {
+    toastQ = toastQ.then(() => new Promise((done) => {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.style.setProperty('--t', tier.col);
+      el.innerHTML = `<i>${TROPHY}</i><div><small>${tier.name === 'Garage' ? 'Unlocked' : 'Achievement · ' + tier.name}</small><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+      $('toasts').appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+      audio.beep(1320, 0.12);
+      setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 2800);
+      setTimeout(done, 900);
+    }));
+  }
+  function openAch() {
+    audio.init();
+    const c = achCtx();
+    const got = G.ACHIEVEMENTS.filter((a) => store.ach[a.id]).length;
+    $('achCount').textContent = `${got} of ${G.ACHIEVEMENTS.length}`;
+    const ny = G.neweyNeeds(c), open = career.unlocked.includes('special');
+    $('achNewey').innerHTML = open ? '<b>Newey Special unlocked.</b> Find it in the garage, in the ★ class.' :
+      `<b>Newey Special:</b> win a rally in all four countries (${ny.wins}/4), open every era (${ny.eras}/${G.ERAS.length}) and earn every achievement (${ny.ach}/${G.ACHIEVEMENTS.length}).`;
+    const date = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    $('achList').innerHTML = G.TIERS.map((t, k) => `<h3 class="ach-tier" style="--t:${t.col}">${t.name}</h3>` +
+      G.ACHIEVEMENTS.filter((a) => a.tier === k).map((a) => {
+        const have = store.ach[a.id];
+        const side = have ? date(have) : a.prog ? G.achProgressText(a.prog(c)) : '';
+        return `<div class="ach${have ? ' got' : ''}" style="--t:${t.col}"><i>${TROPHY}</i><div><b>${a.name}</b><span>${a.text}</span></div><em>${side}</em></div>`;
+      }).join('')).join('');
+    show('achs', true);
+    $('achList').scrollTop = 0;
+  }
+  $('btnAchClose').addEventListener('click', () => show('achs', false));
 
   function renderRallyTabs() {
     const cur = S.mode === 'stage' ? G.STAGES[stageIdx].rally : S.rally;
@@ -989,6 +1062,10 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   // garage: class, car, its handling at a glance, and paint
   const col = (n) => '#' + n.toString(16).padStart(6, '0');
   function lockText(cls) {
+    if (cls === 'special') {
+      const ny = G.neweyNeeds(achCtx());
+      return `Locked. Win a rally in all four countries (${ny.wins}/4), open every era (${ny.eras}/${G.ERAS.length}) and earn every achievement (${ny.ach}/${G.ACHIEVEMENTS.length}).`;
+    }
     const k = G.ERAS.indexOf(cls), prev = G.ERAS[k - 1];
     return `Locked. The ${clsName(cls)} cars open at ${G.XP_NEED[cls]} XP with a podium in a ${clsName(prev)} rally.`;
   }
@@ -1110,6 +1187,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
   // Android back button: return true if handled
   window.onAndroidBack = () => {
     if (!$('settings').classList.contains('hidden')) { show('settings', false); return true; }
+    if (!$('achs').classList.contains('hidden')) { show('achs', false); return true; }
     if (state === 'racing' || state === 'countdown') { pauseGame(); return true; }
     if (state === 'paused') { resumeGame(); return true; }
     if (state === 'results' || state === 'finished') { toMenu(); return true; }
@@ -1123,7 +1201,7 @@ var PR = typeof PR !== 'undefined' ? PR : {};
     if (data && data.stageId) stageIdx = stageIndex(data.stageId);
     if (run && S.mode !== 'stage' && CAR.id !== run.car) { CAR = G.carById(run.car); renderGarage(); }
     renderMenu();
-    loadStage(stageIdx, () => { state = 'menu'; show('menu', true); });
+    loadStage(stageIdx, () => { state = 'menu'; show('menu', true); setTimeout(() => awardAch({}), 600); });
     requestAnimationFrame(frame);
   }
   const fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('italic 800 40px "Barlow Condensed"'), document.fonts.load('600 16px "Barlow Condensed"')]).catch(() => {}) : Promise.resolve();
@@ -1134,5 +1212,5 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
   // test hook
   let debugCam = null; // tests can take over the camera
-  G.debug = { set cam(f) { debugCam = f; }, get stageIdx() { return stageIdx; }, get state() { return state; }, get car() { return car; }, get CAR() { return CAR; }, pickCar, get fx() { return fx; }, get S() { return S; }, get T() { return T; }, get progress() { return progress; }, startRace, keys, touch, get run() { return run; }, career, store, renderMenu, setCar, finish: (t) => { if (t) raceT = t - penalty; progress = T.finishS; } };
+  G.debug = { set cam(f) { debugCam = f; }, get stageIdx() { return stageIdx; }, get state() { return state; }, get car() { return car; }, get CAR() { return CAR; }, pickCar, get fx() { return fx; }, get S() { return S; }, get T() { return T; }, get progress() { return progress; }, startRace, keys, touch, get run() { return run; }, career, store, stats, awardAch, openAch, renderMenu, setCar, finish: (t) => { if (t) raceT = t - penalty; progress = T.finishS; } };
 })(PR);

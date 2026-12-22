@@ -13,7 +13,8 @@ var PR = typeof PR !== 'undefined' ? PR : {};
 
   G.newCareer = () => ({ xp: 0, unlocked: ['club', '60s'], podium: {}, best: {} });
   // club cars are always open; everything else follows the eras
-  G.classOpen = (career, cls, all) => all || cls === 'club' || career.unlocked.includes(cls);
+  // the one-off special opens only through the career, never with 'all cars open'
+  G.classOpen = (career, cls, all) => (cls === 'special' ? career.unlocked.includes('special') : all || cls === 'club' || career.unlocked.includes(cls));
   G.nextEra = (career) => G.ERAS.find((e) => !career.unlocked.includes(e)) || null;
   // what the next era still needs: { era, xp, podiumIn, xpOk, podiumOk }
   G.nextNeeds = (career) => {
